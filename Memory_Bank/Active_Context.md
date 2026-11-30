@@ -5,7 +5,7 @@
 > **Bağlam:** ~3 aydır geliştirme yok; Apple Developer hesabı hâlâ yok → kullanıcı 4–5 gün içinde
 > **yalnız Google Play**'den teste çıkmak istiyor. İstek: dokümanları + kodu + mimariyi incele,
 > teste çıkmak için gerekenleri `Progress.md`'nin başındaki panoya yaz. **Çıktı:** pano →
-> **`🚀 0`** bölümü (Y1–Y17 + mevcut maddelerin önceliği + insan işleri + Play Console taslağı +
+> **`🚀 0`** bölümü (Y1–Y21 + mevcut maddelerin önceliği + insan işleri + Play Console taslağı +
 > gün gün sıra).
 >
 > **Önce ölçüldü:** `flutter analyze` 0 · `flutter test` **904/904** · prod flavor yayın APK'sı
@@ -22,9 +22,42 @@
 > **Y10** zorunlu güncelleme kapısı yok (sonradan eklenemez) · **Y7** incelemeci için demo giriş yok ·
 > **Y8** hesap silme web sayfası yok. ⚪ **.NET 8'in desteği 10 Kas 2026'da bitti** (Y17).
 >
-> 📌 Var olan 🔴'ler hâlâ açık ve kritik yolda: **12.24a** (dosya yükleme) · **SMS sağlayıcısı** ·
-> yedek · TLS. *(Önceki oturum — 31 Ağu 2026 — 12.25 "cihaz saatine güven" açılmıştı; yalnız
-> Progress.md'ye yazılmıştı, bu dosyaya hiç girmemişti.)*
+> 📌 Var olan 🔴'ler hâlâ açık ve kritik yolda: **12.24a** (dosya yükleme) · yedek · TLS.
+> *(Önceki oturum — 31 Ağu 2026 — 12.25 "cihaz saatine güven" açılmıştı; yalnız Progress.md'ye
+> yazılmıştı, bu dosyaya hiç girmemişti.)*
+>
+> 🔑 **Aynı oturumda iki ÜRÜN KARARI (kullanıcı) — liste buna göre güncellendi:**
+>
+> **KARAR 1 — SMS'li giriş KAPANIYOR, vatandaş girişi Google ile** (iOS'a geçerken + Apple ile giriş,
+> App Store 4.8). Önce soru olarak soruldu, etkisi ölçülerek cevaplandı, sonra karar verildi.
+> Gerekçe: SMS sağlayıcısı + gönderici başlığı onayı kritik yolun en uzun dış kuyruğuydu; Play'den
+> kuran herkesin Google hesabı var; mağazada sürüm yokken auth kontratını değiştirmek bedava.
+> 🔴 12.7'nin *"telefon çıpa olarak kalır"* kararını **bilerek** geri alıyor (§7 madde 70 tersine
+> döner). Bedeli açıkça yazıldı: yasaklanan kişi yeni Google hesabıyla dönebilir — ilan `pending`
+> başladığı ve vefat yönetimde kaldığı için hasar moderatör yükünde kalır. **Uygulama yolu:**
+> mobilde telefon/OTP ekranları kalkar; backend OTP'si **silinmez, `Auth:Phone:Enabled` bayrağıyla
+> kapanır** — 35 backend test dosyası test kullanıcısını OTP ile giriş yaptırıyor (`GetUserTokenAsync`
+> 23 yerde). Ölçülen etki yüzeyi: `users.phone` zorunlu+benzersiz · `register` OTP jetonunu zorunlu
+> tutuyor · mobil `CurrentUser.phone` `required` (sunucu boş gönderirse **ayrıştırma patlar**) ·
+> guard'ın SMS engeli telefon kapalıyken de API'yi açtırmaz · Google girişi için **üç SHA-1** (debug ·
+> yükleme · **Play uygulama imzalama** — sonuncusu eksikse giriş yalnız mağazadan inende bozulur).
+> → **Y18** (backend) · **Y19** (mobil = 12.8'in Google ayağı) · **Y20** (OAuth + SHA-1 + compose
+> `Auth__*`). Eski **Y5** (SMS pumping) D'deki SMS satırına *"yeniden açılırsa aynı commit'te"*
+> koşuluyla taşındı; eski **Y7** (incelemeci demo girişi) düştü — incelemeci kendi Google hesabıyla
+> girer. A'daki *"SMS — yayının TEK GERÇEK BLOKAJI"* satırı **D'ye** (kararla ertelenen) taşındı.
+>
+> **KARAR 2 — vefat ilanını YALNIZ yönetim yayınlar, vatandaş yalnız görür.** Vatandaş gönderimi
+> (mobil `/vefat-bildir` formu 11.11'de eklenmişti → `POST /v1/deaths` → `pending`) ürünün istenen
+> davranışı **değildi**; kullanıcının ifadesiyle *"geliştirme aşamasındaki kararsızlıklardan doğan
+> yanlış planlama"*. Panel ve yönetim API'si zaten **ayrı yoldan** (`AutoApprove: true`) yayınlıyor —
+> kalacak olan o. → **Y21**; eski **Y13** (vefatta "Bildir" yok) düştü — vefat artık vatandaş içeriği
+> değil, Play UGC kapsamı yalnız ilan.
+>
+> 🔑 **Bu oturumun dersi (kullanıcının tespiti):** bir içerik akışını kurmadan önce *"bu içeriği
+> KİM oluşturur — vatandaş mı, yönetim mi?"* sorusu kullanıcıya **açıkça** sorulmalı. Vefat gönderimi
+> 11.11'de bu soru sorulmadan kuruldu ve ancak yayına çıkarken fark edildi.
+>
+> 🧹 Kod değişikliği **yok**. Değişen yalnız `Progress.md` · `Active_Context.md` · `CLAUDE.md`.
 
 > ## 🚧 ÖNCEKİ OTURUM: BAĞIMSIZ DENETİM (20 Ağustos 2026) — *6 bulgu, biri KRİTİK* → **12.24 AÇILDI**
 >

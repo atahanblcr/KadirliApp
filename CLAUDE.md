@@ -338,19 +338,25 @@ yerlerini **saymaktan** başka yolu yok.
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
-maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔴 Önce: **12.24a** (dosya yükleme,
-20 Ağu denetimi — hâlâ açık) · **Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y2** flavor kapısı ·
-**Y3** yığında push bağlı değil · **Y4** vekil ağı · **SMS + Y5** numara doğrulaması · **Y6**
-gerçek mahalle listesi · yedek + TLS. Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar
-bekliyor.
+maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔑 **Aynı gün iki ürün kararı:**
+**KARAR 1** — SMS'li giriş **kapanıyor**, vatandaş girişi **Google ile** (iOS'ta + Apple; 12.7'nin
+*"telefon çıpa"* kararı bilerek geri alındı, §7 madde 70 tersine döner; backend OTP'si **silinmez,
+bayrakla kapanır**) · **KARAR 2** — vefat ilanını **yalnız yönetim** yayınlar, vatandaşın
+`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce: **12.24a** (dosya yükleme, 20 Ağu
+denetimi — hâlâ açık) · **Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y2** flavor kapısı ·
+**Y3** yığında push bağlı değil · **Y4** vekil ağı · **Y6** gerçek mahalle listesi · **Y18–Y20**
+Google ile giriş (telefonsuz kayıt · mobil · OAuth + **üç SHA-1**) · yedek + TLS; 🟠 **Y21** vefat.
+Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar bekliyor.
 
-**⏭️ Sırada (Play hedefinden sonra):** 12.8 sosyal
+**⏭️ Sırada (Play hedefinden sonra — 12.8'in Google ayağı artık Play hedefinin içinde, Y19):** 12.8 sosyal
 giriş mobil (🔴 Apple aboneliği bekliyor, **Google ayağı bugün yazılabilir**) · **12.18 adayı**
 kategori bazlı bildirim aboneliği (⚠️ ikinci bir dispatcher **yazılmaz**, var olan tek sahip
 genişletilir).
 🔴 **YAYININ TEK GERÇEK BLOKAJI (12.21'de ölçüldü):** gerçeklenmiş SMS sağlayıcısı yok →
 API `Production`'da açılamıyor. Kod + sağlayıcı anlaşması gerekiyor; **panel bu blokajın
-dışında** (kullanıcı adı/parola ile `Production`'da açılıyor).
+dışında** (kullanıcı adı/parola ile `Production`'da açılıyor). ⏸️ **1 Ara 2026 — KARAR 1:**
+vatandaş girişi Google'a geçiyor; bu blokaj SMS sağlayıcısıyla değil **Y18'in kapı değişikliğiyle**
+kalkacak (SMS satırı `Progress.md` panosunun D bölümüne taşındı).
 🆕 **12.20'nin açtığı tek karar maddesi:** `/Home/Privacy` silindi ve panelde artık **hiç**
 gizlilik metni adresi yok — mağazalar yayında **herkese açık bir URL istiyor**, metin bugün
 yalnız mobil uygulamanın içinde okunabiliyor. Altyapı hazır (anonim
