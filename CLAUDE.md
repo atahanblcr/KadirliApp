@@ -336,7 +336,15 @@ yerlerini **saymaktan** başka yolu yok.
 
 **1325 backend + 904 mobil test, 86 görünmez sözleşme.**
 
-**⏭️ Sırada:** 12.8 sosyal
+🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
+çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
+maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔴 Önce: **12.24a** (dosya yükleme,
+20 Ağu denetimi — hâlâ açık) · **Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y2** flavor kapısı ·
+**Y3** yığında push bağlı değil · **Y4** vekil ağı · **SMS + Y5** numara doğrulaması · **Y6**
+gerçek mahalle listesi · yedek + TLS. Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar
+bekliyor.
+
+**⏭️ Sırada (Play hedefinden sonra):** 12.8 sosyal
 giriş mobil (🔴 Apple aboneliği bekliyor, **Google ayağı bugün yazılabilir**) · **12.18 adayı**
 kategori bazlı bildirim aboneliği (⚠️ ikinci bir dispatcher **yazılmaz**, var olan tek sahip
 genişletilir).

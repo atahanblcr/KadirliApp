@@ -1,6 +1,32 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
-> ## 🚧 SON OTURUM: BAĞIMSIZ DENETİM (20 Ağustos 2026) — *6 bulgu, biri KRİTİK* → **12.24 AÇILDI**
+> ## 🚀 SON OTURUM: GOOGLE PLAY TEST YAYINI — MASTER ANALİZ (1 Aralık 2026) — *kod değişikliği YOK*
+>
+> **Bağlam:** ~3 aydır geliştirme yok; Apple Developer hesabı hâlâ yok → kullanıcı 4–5 gün içinde
+> **yalnız Google Play**'den teste çıkmak istiyor. İstek: dokümanları + kodu + mimariyi incele,
+> teste çıkmak için gerekenleri `Progress.md`'nin başındaki panoya yaz. **Çıktı:** pano →
+> **`🚀 0`** bölümü (Y1–Y17 + mevcut maddelerin önceliği + insan işleri + Play Console taslağı +
+> gün gün sıra).
+>
+> **Önce ölçüldü:** `flutter analyze` 0 · `flutter test` **904/904** · prod flavor yayın APK'sı
+> temiz derlendi → hedef SDK **36** ✅ · hassas izin **yok** · yerel kütüphaneler **16 KB** hizalı ✅ ·
+> `.NET CI` HEAD'de yeşil (`dotnet test` koşulmadı — Docker kapalıydı, kod değişmedi).
+>
+> 🔴 **En kritik yeni bulgular:** **Y1** uygulamaya gömülü `kadirli.app` alan adı **kayıtlı değil**
+> (RDAP 404 — boşta kaldıkça başkası alıp yayınlanmış sürümün trafiğini alabilir) · **Y2** yayın
+> derlemesi `FLAVOR=prod` verilmezse sessizce `10.0.2.2`'ye bağlanıyor · **Y3** üretim yığınında
+> push **hiç bağlı değil** (FCM env + mount yok) · **Y4** `TRUSTED_PROXY_NETWORK` şablonu Docker
+> ağlarıyla eşleşmiyor → bütün kullanıcılar **tek IP** (auth 5/dk/IP, `refresh` dahil) · **Y5** sunucu
+> telefon numarasını doğrulamıyor → SMS bağlandığı an para harcayan uç · **Y6** üretim sözlükleri
+> yer tutucu (10 mahalle). 🟠 **Y11** jeton yenileme 429/5xx'te kullanıcıyı **çıkış yaptırıyor** ·
+> **Y10** zorunlu güncelleme kapısı yok (sonradan eklenemez) · **Y7** incelemeci için demo giriş yok ·
+> **Y8** hesap silme web sayfası yok. ⚪ **.NET 8'in desteği 10 Kas 2026'da bitti** (Y17).
+>
+> 📌 Var olan 🔴'ler hâlâ açık ve kritik yolda: **12.24a** (dosya yükleme) · **SMS sağlayıcısı** ·
+> yedek · TLS. *(Önceki oturum — 31 Ağu 2026 — 12.25 "cihaz saatine güven" açılmıştı; yalnız
+> Progress.md'ye yazılmıştı, bu dosyaya hiç girmemişti.)*
+
+> ## 🚧 ÖNCEKİ OTURUM: BAĞIMSIZ DENETİM (20 Ağustos 2026) — *6 bulgu, biri KRİTİK* → **12.24 AÇILDI**
 >
 > **Yeşil taban ÖNCE ölçüldü, bulgular SONRA arandı:** proje uçtan uca ayağa kaldırıldı
 > (Postgres/Redis/Seq · API `:5005` · panel `:5203` · **Android emülatöründe çalışan uygulama**),

@@ -6,7 +6,12 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 
 ## 🚦 AÇIK MADDELER PANOSU — *tek bakışta ne kaldı*
 
-> **Son doğrulama: 20 Ağustos 2026** — *aynı gün ikinci kez: **bağımsız denetim oturumu**.*
+> **Son doğrulama: 1 Aralık 2026 — 🚀 GOOGLE PLAY TEST YAYINI MASTER ANALİZİ** *(~3 ay aradan
+> sonra; **kod değişikliği YOK**)*. Dokümanlar + kod + üretim yığını + güncel Play politikaları
+> tarandı, gerçek bir **prod flavor yayın derlemesi** alınıp ölçüldü → **17 yeni bulgu (Y1–Y17)**
+> hemen aşağıdaki **`🚀 0`** bölümünde; A–D'deki maddelerin bu hedefe göre önceliği **`🚀 0b`**'de.
+>
+> *(önceki doğrulama: **20 Ağustos 2026** — aynı gün ikinci kez: **bağımsız denetim oturumu**.)*
 > Proje uçtan uca ayağa kaldırıldı (API · panel · **Android emülatöründe çalışan uygulama**),
 > `dotnet test` **1325/1325** · `flutter analyze` temiz · `flutter test` **904/904** yeşil koştu,
 > **ve ondan sonra** bulgu arandı: **6 bulgu, biri KRİTİK ve yayın blokajı** → **12.24 açıldı**.
@@ -21,6 +26,149 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 >
 > ⚠️ Bu panoyu hiçbir test denetlemiyor (bilinçli karar — bkz. *"Progress.md doc-test'e
 > bağlanmayacak"*). Tek güvence, kapatan kişinin satırı **silmesi**.
+
+### 🚀 0. GOOGLE PLAY TEST YAYINI — *yapılması gerekenler (1 Aralık 2026 master analizi)*
+
+> **Hedef (kullanıcı, 1 Ara 2026):** ~3 aydır geliştirme yok, Apple Developer hesabı hâlâ yok →
+> **yalnız Google Play**, 4–5 gün içinde **teste** çıkmak. Bu bölüm o hedefin **kritik yoludur**.
+> A–D'deki maddeler burada **tekrar yazılmaz**; adıyla anılır ve bu hedefe göre önceliklendirilir
+> (`0b`). Panonun kuralı burada da geçerli: kapanan **Y** satırı **silinir**.
+>
+> **Önce ölçülen taban (1 Ara 2026 — kod değişikliği YOK):** `flutter analyze` **0** ·
+> `flutter test` **904/904** · `flutter build apk --release --dart-define=FLAVOR=prod` **temiz**
+> (61 sn; tekrarı `JAVA_HOME` tanımsızken de geçti — Flutter, Android Studio'nun JBR'sini buluyor) →
+> hedef SDK **36** ✅ (Play 31 Ağu 2026'dan beri yeni uygulamada **API 36** istiyor) · min SDK 24 ·
+> birleşik manifestte **hassas izin YOK** (kamera/konum/medya/`AD_ID` yok → izin beyanı gerekmez;
+> `image_picker` sistem seçicisini kullanıyor) · dört yerel kütüphanenin dördü de **16 KB** hizalı ✅
+> (`zipalign -P 16` + ELF `LOAD` hizası ölçüldü) · `.NET CI` bugünkü HEAD'de (`2aaf50a`, 31 Ağu)
+> **yeşil**; `dotnet test` bu oturumda koşulmadı (Docker kapalıydı; HEAD'den beri kod değişmedi).
+>
+> **Play gerçekleri (1 Ara 2026'da doğrulandı):** kişisel hesapta üretime çıkmak için **≥12 testçi ×
+> 14 gün kesintisiz** kapalı test şart (**iç test sayılmaz**) · iç test (≤100 kişi, e-postayla)
+> **ön koşulsuz**, dakikalar içinde dağıtılır · kapalı test **tamamlanmış uygulama kurulumu +
+> inceleme** ister · yeni kişisel hesap Play Console **mobil uygulamasıyla cihaz doğrulaması** yapar ·
+> OTP'li girişte incelemeciye **yeniden kullanılabilir** giriş bilgisi verilmeli · hesap açılan
+> uygulama **uygulama içi + web** silme yolu sunmalı (web bağlantısı Data safety'ye girer) · kamu
+> bilgisi ileten ama kurumla bağı olmayan uygulama **kaynaklarını şeffaf** belirtmeli.
+> Kaynaklar: Play Console Yardım `answer/14151465` (test şartı) · `13327111` (hesap silme) ·
+> `15748846` (uygulama erişimi) · `9514050` (kamu bilgisi) · developer.android.com
+> `google/play/requirements/target-sdk` · .NET destek politikası (.NET 8 ve 9'un sonu: **10 Kas 2026**).
+>
+> **Öncelik dili:** 🔴 **iç test öncesi** (yoksa uygulama çalışmaz ya da güvensizdir) ·
+> 🟠 **kapalı test öncesi** (Play incelemesi / politika) · 🟡 **test sırasında** ·
+> ⚪ **üretimden önce / hijyen**.
+
+#### 0a — YENİ bulgular (bu analizde ölçüldü)
+
+| # | Bulgu | Kanıt (ölçüldü) | Ne yapılmalı |
+|---|---|---|---|
+| **Y1** 🔴 | **Prod alan adı KAYITLI DEĞİL** | `mobile/lib/core/config/env.dart:22` `_prodBaseUrl = 'https://api.kadirli.app'` ve `:33` `privacyPolicyUrl = 'https://kadirli.app/gizlilik'`. `.app` kayıt kuruluşunun RDAP'ı `kadirli.app` için **404 "not found"** döndü, DNS'te NS/SOA **yok**. Sonuç üç katlı: prod derleme **hiçbir sunucuya** ulaşamaz · uygulama içindeki gizlilik bağlantısı **ölü** (inceleme reddi sebebi) · 🔴 alan adı boşta kaldıkça **başkası alabilir** ve sabitler derlemeye gömülü olduğu için yayınlanmış sürümün trafiği (telefon numaraları, OTP denemeleri, jetonlar) **ona akar** — mağazadaki sürümden geri alınamaz | Alan adını **bugün** al (ya da sabitleri sahip olunan bir alan adına çevir) — **ilk AAB'den ÖNCE**. `.app` HSTS-preload'dur → yalnız HTTPS (zaten istenen bu) |
+| **Y2** 🔴 | **Yayın derlemesi sessizce `dev` flavor'a düşüyor** | `env.dart:16` `FLAVOR` varsayılanı `'dev'` → `--dart-define=FLAVOR=prod` unutulursa AAB **`http://10.0.2.2:5005`**'e bağlanır: uygulama açılır, her ekran "bağlantı yok" der ve **hiçbir kapı durdurmaz**. 11.16'nın imza kapısıyla aynı sınıf: anahtarsız `bundleRelease` derlenmiyor, **flavorsuz** derleniyor | `bundleRelease`'te `FLAVOR=prod` yoksa derleme **dursun** — Flutter değerleri Gradle'a `-Pdart-defines=` (virgüllü base64) ile geçiriyor, `FlutterPlugin` `findProperty("dart-defines")` ile okuyor (doğrulandı). Alternatif: `kReleaseMode && Env.isDev` açılışta engelleyici ekran + rapor. Kilit **iki yönlü** |
+| **Y3** 🔴 | **Üretim yığınında push HİÇ bağlı değil** | `docker-compose.prod.yml` `Fcm__Provider` ve `Fcm__ServiceAccountKeyPath` geçirmiyor, service-account dosyası için **mount yok** (`secrets/` bilerek imaja girmiyor). Varsayılan `None` → `ProductionReadinessGuard` yalnız **uyarı** loglar (bilinçli: push'suz yayın meşru bir tercih), duyuru ve kesinti bildirimleri satır olarak yazılır ama **hiçbir telefona düşmez** | Salt-okunur bind mount (ya da docker secret) + iki env satırı. Dağıtımdan sonra ilk duyuruda `fcm_sent=t` **ölçülmeli** |
+| **Y4** 🔴 | **Ters vekil ağı şablonu Docker'la eşleşmiyor → bütün kullanıcılar TEK IP** | `.env.prod.example:48` `TRUSTED_PROXY_NETWORK=10.0.0.0/8`; Docker'ın varsayılan ağ havuzları `172.16.0.0/12` ve `192.168.0.0/16` → vekil (aynı compose'daki bir Caddy de, host'taki bir nginx de) **güvenilmez** sayılır, `X-Forwarded-For` yok sayılır, `RemoteIpAddress` = vekil. Hız sınırları **tek bölmeye** düşer: `auth` politikası 5/dk/IP (`Program.cs:154`) ve `[EnableRateLimiting("auth")]` **sınıf düzeyinde** (`AuthController.cs:18`) → `refresh` ve `logout` da dahil → **bütün testçilerin toplamı** 5/dk. Giriş denemesi kaydı ve şüphe kuralları da yanlış IP'yle çalışır. Guard yalnız *"boş mu"* diye bakıyor, *"doğru mu"* diye bakamaz | Compose'a ağ alt ağını **sabit** yaz (`networks.*.ipam.config.subnet`) ve aynı değeri `TRUSTED_PROXY_NETWORK`'e ver. Dağıtım sonrası `login_attempts`'ta **gerçek** istemci IP'si görüldüğü ölçülmeli |
+| **Y5** 🔴 *(SMS ile aynı commit)* | **Sunucu telefon numarasını doğrulamıyor** | `LoginCommandHandler.cs:20` ve `VerifyOtpCommandHandler.cs:31` yalnız `Trim()`; FluentValidation kuralı **yok**. Mobil `+90…` E.164 gönderiyor (`core/utils/phone.dart`) ama uç **her dizeyi** kabul ediyor. Bugün zararsız (SMS gitmiyor); gerçek sağlayıcı bağlandığı **an** uç, istenen herhangi bir numaraya (yurt dışı/ücretli dahil) **para harcayan** bir SMS tetikleyicisine döner — OTP uçlarının bilinen kötüye kullanım sınıfı (*SMS pumping*) | Sunucuda yalnız TR mobil (`+905` + 9 hane) · günlük **toplam SMS tavanı** (aşılınca gönderim durur + `super_admin`'e uyarı) · sağlayıcı panelinde yurt dışı gönderim **kapalı** |
+| **Y6** 🔴 *(içerik — insan)* | **Üretim sözlükleri yer tutucu, modüller boş açılıyor** | `DbSeeder.cs:146-156` boş veritabanına **10 mahalle**, `:209-218` **3 mezarlık · 4 cami** yazıyor. Kayıt mahalle seçtiriyor ve kesinti bildirimi **mahalleye** gidiyor (12.3) → liste gerçek değilse testçi yanlış mahalleyi seçer, bildirim **yanlış kişiye gider ya da hiç gitmez** (hata yok, log yok). `MockDataSeeder` üretimde kapalı (doğru) → eczane/ulaşım/taksi/rehber/mekan **boş** açılır ve testçi "çalışmıyor" der | Panel → Sözlükler: mahalleleri **resmî listeyle** karşılaştır, eksikleri ekle, yanlışları pasifleştir — **ilk testçi kaydından ÖNCE**. Sonra her modüle en az temel gerçek veri |
+| **Y7** 🟠 | **Google incelemecisi giriş yapamaz** | Play "Uygulama erişimi": OTP'li girişte **yeniden kullanılabilir** giriş bilgisi isteniyor, yoksa inceleme reddedilebilir. Kodda demo/inceleme yolu **yok** (`RedisOtpService.cs`: sabit kod yalnız `Otp:DevMode`'da, o da Production'da guard'a takılıyor — doğru olarak). Misafir gezinti mümkün ama ilan/vefat/şikayet gönderimi girişe bağlı | Yalnız **yapılandırılmış** numara(lar) için SMS'siz sabit kod: varsayılan **kapalı**, numara gerçek bir hat olmamalı, hesap düz `user`, giriş `login_attempts`'a **ayırt edilebilir** düşer, guard bu ayar açıkken **uyarı** loglar. Kilit iki yönlü (yapılandırılmamış numara **asla** atlayamaz · yapılandırılmış numara SMS **göndermeden** girer). Talimat Play'de **İngilizce** |
+| **Y8** 🟠 | **Hesap silme WEB sayfası yok** | Play: hesap açılan uygulama, uygulama içi silmeye **ek olarak** uygulamayı yeniden kurmadan silme talebi açılabilen bir **web bağlantısı** vermeli (Data safety'ye girilir; sayfa uygulama/geliştirici adını anmalı). Uygulama içi silme ✅ ve doğru: anonimleştirme + numara yeniden kayda açık (`DeleteMyAccountCommand.cs`) | B'deki *"gizlilik metni adresi"* kararıyla **birlikte**: `/gizlilik` + `/hesap-silme`. Öneri: API'nin zaten anonim olan yüzeyinde yayındaki sürümü HTML basan küçük bir sayfa (tek kaynak = 12.16'nın sürümlü belgesi; panelin 12.20a'da kapattığı yüzey **açılmaz**). Silme sayfasında bir iletişim kanalı yeterli |
+| **Y9** 🟠 | **"Resmî değildir" ibaresi yok** | Uygulama duyuru, elektrik kesintisi, nöbetçi eczane, ulaşım gibi **kamu bilgisi** iletiyor ve adı **"Kadirli"** (`AndroidManifest.xml` `android:label`). Play: kurumla bağı olmayan uygulama **kaynaklarını şeffaf** belirtmeli ve bağlılık **ima etmemeli** (*Misleading Claims*). Uygulamada hiçbir ibare yok (ölçüldü) | Mağaza açıklamasının **başına** *"resmî bir belediye/kamu kurumu uygulaması değildir"* + bilgi kaynakları; aynı cümle Ayarlar → Hakkında'ya (küçük kod). Play *"Devlet uygulaması"* beyanı: Hayır |
+| **Y10** 🟠 *(v1'e girmeli)* | **Zorunlu güncelleme kapısı yok — ve SONRADAN EKLENEMEZ** | `mobile/lib`'de min-sürüm kontrolü yok (ölçüldü). Kontrat additive olduğu için çoğu değişiklik eski sürümü kırmaz; ama bir güvenlik/KVKK düzeltmesinde testçiyi (sonra vatandaşı) güncellemeye zorlamanın **hiçbir yolu yok**. 🔴 Kapı v1'de yoksa v1 kurulu telefonlara **hiçbir zaman** ulaşılamaz | Sunucudan `minSupportedBuild` (küçük anonim uç ya da var olan zarfa additive alan) + istemcide build numarasıyla karşılaştırma → bloklayan *"Güncelleme gerekli"* + mağaza bağlantısı. Uç erişilemezse **fail-open**. Kilit iki yönlü |
+| **Y11** 🟠 *(ilk sprintte — küçük)* | **Jeton yenileme 429/5xx alınca kullanıcı ÇIKIŞ YAPIYOR** | `auth_interceptor.dart:123-130`: yorum *"yalnız sunucu reddettiyse temizle"* diyor, kod **bağlantı sorunu dışındaki her hatayı** ret sayıp jetonları siliyor. Test döneminde dağıtım/yeniden başlatma anında (vekil 502) ya da Y4/Y12'deki 429'da erişim jetonu (1 gün) dolmuş her testçi **sessizce çıkar** ve tekrar SMS'le girmek zorunda kalır (SMS maliyeti + *"abim sorun yaşıyor"* sınıfı şikayet). Testler 401'i ve çevrimdışını kapsıyor, 429/5xx'i **kapsamıyor** (`test/core/network/api_client_test.dart:237,261`) | Oturumu yalnız sunucu jetonu **reddettiğinde** (401/403) düşür; 429/5xx/bilinmeyen → geçici, jetonlar kalır. İki yönlü kilit (5xx oturumu korur · 401 hâlâ temizler) |
+| **Y12** 🟠 | **Toplu kayıt anı 5/dk/IP'ye takılıyor** | Aynı Wi-Fi'daki testçiler (aynı genel IP — tipik *"hep birlikte kuralım"* anı) kayıt başına 3 çağrı yapar (login + verify + register); 5 kişi 1 dakikada 15 çağrı → **429 "Çok fazla istek"** — tam ilk izlenim anında. Türkiye'deki mobil operatörlerin **CGNAT**'ı aynı etkiyi şehir ölçeğinde üretir | `refresh`'i sıkı politikadan **ayır**; `login`'i IP **ve** telefon bazında böl (telefon başına saatlik tavan zaten var: `Otp:RateLimitPerHour=10`) |
+| **Y13** 🟡 | **Vefat ilanında "Bildir" yok** | Play UGC politikası: uygulama içi **raporlama** + koşulların **içerik oluşturmadan önce** kabulü. İlan detayında var (`ad_detail_screen.dart:276` → `complaintForContent`), vatandaşın gönderebildiği **vefat ilanında yok**. Ön moderasyon riski düşürüyor; kullanıcılar arası mesajlaşma olmadığı için *"engelleme"* şartı doğmuyor. ⚠️ Koşulların kabulü yalnız hukuki metinler **yayındaysa** soruluyor (A'daki hukuki metin satırı) | `complaintForContent` vefat detayına da (küçük) |
+| **Y14** 🟡 | **SMTP ayarları konteynere hiç ulaşmıyor** | `.env.prod.example:36` `EMAIL_PROVIDER=Smtp` öneriyor; compose yalnız `Email__Provider`'ı geçiriyor (`docker-compose.prod.yml:99`), `Email__Smtp__*` satırı **yok** — compose `.env`'i yalnız **yerine koyma** için okur, konteynere kendiliğinden aktarmaz. Sonuç: `SmtpEmailService` ilk çözüldüğü yerde *"zorunlu ayar(lar) boş"* diye patlar (en geç `SecurityAlertJob`'ın 5 dakikalık koşusunda) — sessiz değil ama şablonu izleyen ilk dağıtım **kırmızı** başlar | Smtp satırlarını compose'a ekle **ya da** test için bilinçli `EMAIL_PROVIDER=Dev` + `SECURITY_ALERT_EMAIL_ENABLED=false` (guard bu bileşime izin veriyor) |
+| **Y15** 🟡 | **Seq ile panel aynı host portunda** | `docker-compose.prod.yml:67` Seq `127.0.0.1:8081`, `:139` panel `${WEB_PORT:-8081}` → şablon değerleriyle **port çakışır** (12.21c doğrulaması panel için `:8090` kullanmıştı) | Varsayılanları ayır |
+| **Y16** 🟡 | **`ARCHITECTURE.md` §9 yanlış yönlendiriyor** | `ARCHITECTURE.md:918` yayın sütununda `FileStorage:BaseUrl` → **"prod domain"**. 11.16 bunun **yanlış** olduğunu ölçtü ve guard dolu değeri **engelliyor** (checklist §11 doğru yazıyor). Dağıtımı o tabloya bakarak yapan kişi API'yi açamaz — sessiz değil ama yanıltıcı | Satırı *"boş kalır — görünmez sözleşme #9"* diye düzelt |
+| **Y17** ⚪ | **Bağımlılık / platform hijyeni** | (a) 🔴 **.NET 8'in desteği 10 Kasım 2026'da BİTTİ** (.NET 9 da aynı gün) → `aspnet:8.0` imajı artık güvenlik yaması almıyor; hedef **.NET 10 LTS** (Kasım 2028'e kadar). (b) `dotnet list package --vulnerable`: geçişli **`System.Text.Json 8.0.0`** (High ×2) ve **`Microsoft.Extensions.Caching.Memory 8.0.0`** (High) — konteynerdeki paylaşılan çerçeve daha yeni sürümü yüklediği için çalışma anı etkisi muhtemelen yok, ama açık sürüm sabitlemesiyle ya da (a) ile kapanmalı. (c) Bu makinede SDK `8.0.100` / runtime `8.0.0` (Kasım 2023). (d) `package_info_plus` ve `share_plus` Kotlin Gradle Plugin uyguluyor → Flutter *"gelecek sürümlerde derleme kırılacak"* diyor. (e) GitHub Actions'ta Node 20 kullanım dışı (`checkout`/`setup-*@v4`). (f) **20 Ağu'da yalnız doküman değiştiren commit'te (`249eb02`) `.NET CI` Test adımı kırmızı** → süitte **kararsız** bir test var; loglar süresi dolduğu için hangisi bilinmiyor. (g) `ghcr.io` paketi private ise sunucuda `docker login` (read:packages) gerekir. (h) `flutter doctor`: Android `cmdline-tools` eksik — derlemeyi engellemedi (ölçüldü) ama `flutter doctor --android-licenses` çalışmaz | Test için blokaj **değil**: (a) üretimden önce · (f) ilk dağıtım haftasında CI izlenerek · (d)(e)(h) fırsat buldukça |
+
+#### 0b — Var olan maddelerin (A–D) bu hedefteki yeri
+
+| Madde | Öncelik | Not |
+|---|---|---|
+| 🔴 **12.24a — dosya yüklemenin tek sahibi** (A) | 🔴 iç test öncesi | Panel internete açıldığı an risk gerçek; iş ucuz (tahmini 0,5–1 gün). **Ek savunma (12.24a kapansa bile):** test süresince panel internete **hiç açılmasın** — SSH tüneli ya da Tailscale; yönetici sayısı 1 iken saldırı yüzeyi sıfıra iner. ⚠️ Konteyner ayağında yayın ağacı salt-okunur yapılırken Serilog'un dosya hedefi (`logs/api-.ndjson`, `appsettings.json`) `/app` altına yazıyor → o dizin yazılabilir kalmalı ya da konteynerde dosya hedefi kapatılmalı; yoksa dosya günlüğü **sessizce** yazılmaz (Seq + konsol etkilenmez) |
+| 🔴 **SMS sağlayıcısı** (A) | 🔴 iç test öncesi | Kod küçük: `ISmsService` tek metot (`SendAsync(telefon, mesaj)`), kayıt `SmsProviders` + `DependencyInjection.SmsImplementations` (`SmsProviderAgreementTests` kilitli). `appsettings.json`'da **`Sms:Netgsm` bölümü zaten var** (UserCode/Password/MsgHeader) → doğal aday NetGSM. **Uzun kuyruk kod değil:** sağlayıcı hesabı + **gönderici başlığı onayı** (belge ve süre sağlayıcıya sorulmalı — aramada net bilgi bulunamadı) → **bugün başvur**. **Y5 aynı commit'te.** Mesaj içeriği (OTP) **asla loglanmaz** (`DevLogSmsService` yorumu). 🅱️ **Onay gecikirse:** Y7'nin mekanizması iç testteki birkaç tanıdığın numarasına **geçici** ve **rastgele** kodlarla açılabilir — bu fiilen bir **parola listesidir**: kısa ömürlü tutulmalı, SMS gelince kapatılmalı ve kapandığı **ölçülmeli** |
+| 📌 **Hukuki metinlerin gerçek içeriği** (A) | 🟠 kapalı test öncesi — ⚠️ KVKK aydınlatma yükümlülüğü **ilk gerçek kullanıcıyla** başlar | Play gizlilik politikası URL'si istiyor; UGC politikası koşulların **içerik oluşturmadan önce** kabulünü istiyor ve bizde kabul yalnız metin **yayındaysa** soruluyor (12.16: yayında sürümü olmayan belge zorunlu olamaz) → metinler yayınlanmadan bu şart **karşılanmaz**. Hukukçuya verilecek girdiler (koddan): sunucunun **konumu** (yurt dışıysa KVKK standart sözleşme + imzadan sonra **5 iş günü** içinde Kurul'a bildirim) · **Firebase/Google** (FCM — yurt dışı alıcı) · SMS sağlayıcısı · saklama süreleri (giriş denemesi başarılı 90 / başarısız 180 gün · hata kaydı 30/90 gün · okunmuş bildirim 90 gün) · hesap silmede **kalan** içerik (vefat ilanı/şikayet anonim sahiple kalır; rıza kaydı **kalır** — 12.16) · toplanan alanlar (`0d`) |
+| 🆕 **Herkese açık gizlilik metni ADRESİ** (B) | 🟠 kapalı test öncesi | Artık **iki** sayfa: `/gizlilik` + `/hesap-silme` (Y8) ve ikisi de **Y1'e bağlı**. Öneri Y8'de |
+| 🆕 🔴 **Veritabanı yedeği** (C) | 🔴 iç test öncesi | İlk gerçek telefon numarasıyla **geri alınamaz** hâle gelir. Kural: **geri yükleme bir kez denenmeden** yedek var sayılmaz; kopya sunucunun **dışına** — `uploads` volume'ü de dahil (vatandaş görsellerinin tek kopyası) |
+| 🆕 🟠 **TLS / ters vekil** (C) | 🔴 iç test öncesi | Mobil prod yalnız `https://` bekliyor (`env.dart:22`); jeton ve OTP düz HTTP'de gider. Vekil eklenirken **Y4 aynı anda** çözülmeli. Otomatik Let's Encrypt yapan bir vekil (Caddy vb.) en kısa yol |
+| 🆕 🟠 **DataProtection anahtarları** (C) · 12.24d **B5** API güvenlik başlıkları | 🟡 test sırasında — ucuz, dağıtımla birlikte | Test döneminde **sık dağıtım** = her seferinde panelden atılma + açık formlarda antiforgery hatası. Anahtarlar volume'e + `SetApplicationName`. Başlıklar 12.24a ile aynı oturumda |
+| **Dağıtım HEDEFİ** (C) | 🔴 iç test öncesi (karar) | Karar artık kritik yolda: **alan adı (Y1) + sunucu**. Ölçek: test için 2 vCPU / 4 GB yeter (Postgres + Redis + Seq + 2 uygulama; imajlar 393/399 MB). 🔴 Konum bir **KVKK** kararıdır (yukarıdaki hukuki metin satırı). `ghcr.io` paketi private ise sunucuda `docker login` gerekir (Y17g) |
+| 🔴 **12.24b — rıza defteri** (A) | 🟡 test sırasında, üretimden önce | Kanıt **DB'de duruyor** (kayıp yok), yalnız ekran yanlış. İlk gerçek rızalar toplanmaya başlayacağı için ertelenmemeli |
+| 🟠 **12.24c — push kuyruğu** (A) | ⚪ | Test ölçeğinde (<100 alıcı) **tek koşuda** biter; şehir yayınından önce |
+| 🟡 12.24e · 🟡 12.25 · `/v1/power-outages` penceresi · haber arşivi · `SharedPreferencesAsync` · Progress arşivleme | ⚪ | Testi etkilemez. 12.25 için not: testçinin telefon saati yanlış olabilir → *"Yarın"* etiketi şikayeti gelirse önce **cihaz saati** sorulmalı (31 Ağu olayı) |
+| **12.8 — sosyal giriş (mobil)** (A) | ⚪ | Teste gerekmiyor. Yazıldığında: Play **uygulama imzalama** anahtarının SHA-1'i Firebase'e eklenmeli (bugün `google-services.json`'da OAuth istemcisi **0** — ölçüldü) ve `Auth:Social:Enabled` yalnız client id ile açılmalı (guard'ın 9. maddesi) |
+| 🍎 **Apple ekosistemi** (C) | — | Kapsam dışı (hesap yok) |
+
+#### 0c — İnsan / hesap işleri (kod DEĞİL) — **bugün başlamalı**, hepsinin bekleme kuyruğu var
+
+1. **Play Console kişisel geliştirici hesabı** (tek seferlik ücret) → kimlik doğrulaması + Play Console
+   **mobil uygulamasıyla cihaz doğrulaması**. ⚠️ Geliştirici adı ve iletişim e-postası mağazada
+   **herkese açık** görünür → kişisel adres yerine ayrı bir destek adresi (Y1'deki alan adıyla).
+2. **Alan adı** (Y1).
+3. **SMS sağlayıcısı hesabı + gönderici başlığı** başvurusu (`0b`'deki SMS satırı).
+4. **Sunucu** (KVKK konum kararıyla birlikte) + DNS: `api.` ve kök alan adı. Panel için herkese açık
+   bir ad **açılmasın** (SSH tüneli / Tailscale — `0b`'deki 12.24a satırı).
+5. **Hukukçu** (`0b`'deki satır; girdiler orada).
+6. **Yükleme anahtarı:** `secrets/README.md` → `keytool` → `mobile/android/key.properties` (bugün
+   **yok** — ölçüldü; anahtarsız `bundleRelease` zaten derlenmiyor). `.jks` + parolalar **iki ayrı
+   yerde** yedek. 📌 Yeni uygulamalarda **Play App Signing** var: Google *uygulama imzalama*
+   anahtarını tutar, bizimki *yükleme* anahtarıdır — kaybı Play üzerinden sıfırlanabilir (yani
+   `key.properties.example`'daki *"uygulama baştan yayınlanır"* uyarısı bugün için abartılı), ama
+   yedek yine şart.
+7. **Testçi havuzu:** kapalı test için **15–20** Gmail hesabıyla başla — 14 günü **kesintisiz**
+   tamamlayan **12** kişi gerekiyor; biri ayrılırsa yerine gelenin 14 günü baştan sayılır →
+   **Google Group** ile yönet. Testçiler uygulamayı **gerçekten kullanmalı** (üçüncü taraf kaynaklar
+   az etkileşimli testlerin üretim başvurusunda reddedildiğini bildiriyor — Google belgesinde yok,
+   doğrulanmadı). Play'de geri bildirim kanalı tanımlanmalı; uygulamadaki **Şikayet/İstek** modülü
+   de testçi geri bildirimi için kullanılabilir.
+8. **İçerik girişi (Y6):** önce **mahalleler**, sonra eczane nöbet takvimi · ulaşım · taksi · rehber ·
+   mekanlar · birkaç duyuru/etkinlik.
+9. **Mağaza varlıkları:** 512×512 ikon (`tool/generate_branding.py` üretiyor) · **1024×500 öne
+   çıkan görsel (YOK)** · en az 2 telefon ekran görüntüsü (gerçek veriyle — Y6'dan **sonra**) ·
+   kısa (≤80 karakter) + uzun açıklama (**Y9 ibaresiyle**) · kategori önerisi **Seyahat ve Yerel**.
+
+#### 0d — Play Console doldurma taslağı *(koddan çıkarıldı; son hâlini insan verir)*
+
+- **Gizlilik politikası URL'si:** `https://kadirli.app/gizlilik` — uygulamaya gömülü (`env.dart:33`);
+  adres değişirse sabit de değişmeli (**ilk AAB'den önce**).
+- **Uygulama erişimi:** Y7'nin demo numarası + kodu; talimat **İngilizce**.
+- **Reklamlar:** üçüncü taraf reklam SDK'sı yok. ⚠️ **Kampanyalar ücretli yerleşimse** cevap
+  *"Evet"* olmalı — ürün kararı.
+- **İçerik derecelendirmesi (IARC):** kullanıcılar içerik paylaşıyor (ilan, vefat) → kullanıcı
+  etkileşimi soruları *"Evet"*.
+- **Hedef kitle:** **18+** önerilir (ilan, telefon numarası, vefat içeriği; çocuk kitlesi seçilirse
+  Families politikası devreye girer).
+- **Haber uygulaması beyanı:** **Hayır** (ana amaç şehir hizmetleri; kategori Haber değil). Haber
+  kaynağı **kendi sitemiz** (`# 📰 HABERLER` bloğu: *"Kendi haber sitemiz `silagazetesi.com.tr`"*)
+  → telif riski yok; kaynak adı + *"Kaynakta oku"* uygulamada zaten var.
+- **Devlet uygulaması:** Hayır + Y9 ibaresi.
+- **Reklam kimliği:** kullanılmıyor (birleşik manifestte `AD_ID` yok — ölçüldü).
+- **Data safety — uygulamadan toplanan:** telefon numarası (zorunlu — giriş) · ad (kullanıcı adı) ·
+  yaş (isteğe bağlı → *"diğer bilgiler"*) · mahalle (adresin parçası) · fotoğraflar (profil, ilan,
+  vefat görselleri) · kullanıcı içeriği (ilan, vefat bildirimi, şikayet/istek) · favoriler
+  (uygulama etkinliği) · kilitlenme/tanılama kayıtları (`POST /v1/client-errors`) · cihaz kimliği
+  (FCM jetonu). **Toplanmayan:** konum, kişiler, e-posta (uygulamadan alınmıyor), finans, sağlık.
+  **Paylaşım:** yok (Firebase ve SMS sağlayıcısı *hizmet sağlayıcıdır*). **Aktarımda şifreleme:**
+  *"Evet"* ancak **TLS kurulduktan sonra** doğru olur. **Silme:** uygulama içi ✅ + web (Y8).
+
+#### 0e — Önerilen sıra *(tahmini — en uzun kuyruk SMS gönderici başlığı onayı)*
+
+| Gün | İş | Çıkış ölçütü (ölçülerek) |
+|---|---|---|
+| **0 (bugün)** | `0c` 1–6 başlatılır — hepsi **bekleyen** işler | Başvurular yapılmış, alan adı alınmış |
+| **1 — güvenlik + mobil kapılar** | 12.24a (+ B5 başlıklar) · Y2 flavor kapısı · Y11 yenileme · Y10 sürüm kapısı | Bozma turu kırmızı; üç mobil kapı **v1'e** giriyor |
+| **2 — giriş** | SMS adaptörü **+ Y5** (aynı commit) · Y7 demo girişi · Y12 hız sınırı · Y13 | Adaptör sahte HTTP ile test edilmiş; demo kilidi iki yönlü |
+| **3 — yığın + ilk dağıtım** | TLS vekili + Y4 sabit alt ağ · Y3 FCM · Y14 SMTP (ya da bilinçli kapalı) · Y15 port · DataProtection · yedek | `/health/ready` 200 · `login_attempts`'ta **gerçek** istemci IP'si · ilk duyuruda `fcm_sent=t` · **yedekten geri yükleme denendi** · panel internete kapalı |
+| **4 — içerik + iç test** | Y6 içerik · Y8 sayfaları · Y9 ibaresi · `flutter build appbundle --release --dart-define=FLAVOR=prod --build-number=<artan>` → **iç test** | 3–5 tanıdıkla gerçek SMS'li kayıt → ilan → onay → push **uçtan uca** |
+| **5 — kapalı test** | `0d` formları + mağaza girişi → kapalı test incelemeye | ⚠️ İnceleme yeni hesaplarda **günler** sürebilir; **14 gün sayacı onaydan ve 12 testçinin katılımından sonra** başlar → üretime en erken **~3 hafta** |
+
+🔒 Her kod adımı projenin kuralıyla: testli + **bozma turlu**, `dotnet test` + `flutter analyze` +
+`flutter test` yeşil, Progress + Active_Context güncel.
+
+#### 0f — Bilinçli olarak teste ALINMAYANLAR
+
+iOS / Apple (hesap yok) · 12.8 sosyal giriş · 12.24c kuyruk tavanı · `/v1/power-outages` tarih
+penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB görsel) ·
+`SharedPreferencesAsync` · **.NET 10 geçişi** (Y17a — teste değil **üretime** blokaj).
 
 ### A. Ürün — açık maddeler
 
@@ -41,7 +189,7 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 | Madde | Nerede | Ne gerekiyor |
 |---|---|---|
 | **12.18 adayı — kategori bazlı bildirim aboneliği** | *"açık kalan / ertelenen maddeler"* | *(12.16 adayıydı, KVKK öne alındığı için kaydı.)* Ön koşul: 12.15'in **elle gönderimi canlıda doğrulanmalı**. ⚠️ İkinci bir dispatcher yazılmaz |
-| 🆕 **Herkese açık gizlilik metni ADRESİ** | 12.20a notu · `# ✅ 12.21 TESLİM` | 12.20a `/Home/Privacy`'yi sildi (İngilizce, iskeleden kalma bir yer tutucuydu) ve panelde artık **hiç** gizlilik metni adresi yok. 🔴 **Play Console ve App Store Connect yayın için herkese açık bir URL İSTİYOR** ve bugün metin yalnız mobil uygulamanın içinde okunabiliyor. Altyapı **hazır**: `legal_documents` + yayında sürüm + anonim `GET /v1/legal/documents/{type}` (12.16). Eksik olan tek şey **karar**: metin nerede sunulacak (panelde anonim bir sayfa mı, ayrı bir statik site mi)? ⚠️ Panelde anonim sayfa açmak 12.20a'nın **az önce kapattığı** yüzeyi yeniden açmak demek — bilinçli verilmeli. 📌 Ön koşulu zaten açık: metnin **gerçek içeriği** (bir alt satır) |
+| 🆕 **Herkese açık gizlilik metni ADRESİ** | 12.20a notu · `# ✅ 12.21 TESLİM` | 12.20a `/Home/Privacy`'yi sildi (İngilizce, iskeleden kalma bir yer tutucuydu) ve panelde artık **hiç** gizlilik metni adresi yok. 🔴 **Play Console ve App Store Connect yayın için herkese açık bir URL İSTİYOR** ve bugün metin yalnız mobil uygulamanın içinde okunabiliyor. Altyapı **hazır**: `legal_documents` + yayında sürüm + anonim `GET /v1/legal/documents/{type}` (12.16). Eksik olan tek şey **karar**: metin nerede sunulacak (panelde anonim bir sayfa mı, ayrı bir statik site mi)? ⚠️ Panelde anonim sayfa açmak 12.20a'nın **az önce kapattığı** yüzeyi yeniden açmak demek — bilinçli verilmeli. 📌 Ön koşulu zaten açık: metnin **gerçek içeriği** (bir alt satır). ⚠️ **1 Ara 2026:** artık **iki** sayfa gerekiyor (`/gizlilik` + Play'in istediği **`/hesap-silme`**) ve uygulamaya gömülü `kadirli.app` alan adı **kayıtlı değil** → `🚀 0` · Y1 · Y8 |
 | 🆕 **`/v1/power-outages` tarih penceresi** | `Memory_Bank/Performance_Baseline.md` §3 | 🔬 **12.22'de ÖLÇÜLDÜ:** uç sayfalamıyor (§7 madde 1) ve **gövde doğrusal büyüyor** — 10.000 satırda **3,7 MB**, 20.000'de **7,5 MB**. 🔑 Sunucu tarafı sorun DEĞİL (20k'da 31 ms), sorun **vatandaşın mobil bağlantısına inen hacim** → cache bunu çözmez, **tarih penceresi** çözer. 🔴 Ama bu bir **KONTRAT** kararı: mobil listede **geçmiş kesintileri de gösteriyor** (*"Sona erdi"*, `power_outage_tile.dart`), yani pencere mağazadaki eski sürümlerde **görünen** bir davranış değişikliğidir. Ölçüm hazır, karar ürün tarafında |
 | **Haber gövde override'ı** | Haberler bloğu | İkinci sürümde **eklemeli** alan olarak (tam override değil) |
 | **Haber arşiv derinliği (bugün 50, yerel DB'de 180)** | Haberler bloğu · `Memory_Bank/Performance_Baseline.md` §3 | 🔬 **12.22'de ÖLÇÜLDÜ ve tahmin DÜZELDİ:** 102 haberlik gerçek koşu = **3 liste isteği + 178 görsel + 32,5 MB**. Tamamı (27.284) → ~273 istek ✅ ama **~8,9 GB görsel**, ~1,6 GB değil. Fark bir tahmin hatası değil: **12.14b metin arası görselleri de aynalamaya başladı** (~5,5×). **Kod değişikliği gerekmiyor, karar gerekiyor** |
@@ -53,8 +201,8 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 | Madde | Nerede | Not |
 |---|---|---|
 | 🍎 **Apple ekosistemi** | 11.16 notları | Abonelik · sertifikalar · TestFlight · App Store Connect · **APNs `.p8`** · mağaza görselleri. **12.8'in tek blokajı** |
-| 🤖 **Play** | 11.16 notları | Yayın anahtarı (`keytool`) + Play Console → internal test |
-| **Dağıtım HEDEFİ (sunucu/alan adı)** | `# ✅ 12.21 TESLİM` | 🟢 **Hat kuruldu** (Dockerfile'lar · `.dockerignore` · `compose.prod` · `release.yml` → `ghcr.io`, etiket = commit SHA). ⚠️ Eksik olan **kod değil karar**: imajlar nereye gidecek? 12.21 bunu bilinçli olarak kapsam dışı bıraktı ve iş akışının adı da bunu söylüyor (*Release*, *Deploy* değil) |
+| 🤖 **Play** | 11.16 notları · **`🚀 0`** | **1 Ara 2026'da ayrıntılandı → `🚀 0`** (kritik yol, Y1–Y17, Play Console taslağı). Yükleme anahtarı hâlâ üretilmedi (`mobile/android/key.properties` yok — ölçüldü) |
+| **Dağıtım HEDEFİ (sunucu/alan adı)** | `# ✅ 12.21 TESLİM` | 🟢 **Hat kuruldu** (Dockerfile'lar · `.dockerignore` · `compose.prod` · `release.yml` → `ghcr.io`, etiket = commit SHA). ⚠️ Eksik olan **kod değil karar**: imajlar nereye gidecek? 12.21 bunu bilinçli olarak kapsam dışı bıraktı ve iş akışının adı da bunu söylüyor (*Release*, *Deploy* değil). ⚠️ **1 Ara 2026:** karar artık **kritik yolda** — alan adı (Y1) + sunucu konumu (KVKK) → `🚀 0b` |
 | 🆕 🔴 **VERİTABANI YEDEĞİ — YOK** | `# 🚧 12.24` → *12.24d* | 20 Ağu denetiminde ölçüldü: `docker-compose.prod.yml`'de **hiçbir yedekleme yok** (`pg_dump` yok, volume yedeği yok). 🔴 Bu listedeki **tek geri alınamaz** madde: sistem vatandaş verisi **ve KVKK rıza kanıtı** tutuyor |
 | 🆕 🟠 **TLS / ters vekil — yığında YOK** | `# 🚧 12.24` → *12.24d* | Yığın 8080/8081'i **düz HTTP** açıyor. ⚠️ Ters vekili **varsayıyor** (`ForwardedHeaders__KnownNetworks` isteniyor) ama **sağlamıyor** — jeton ve panel çerezi vekil eklenene kadar açıkta |
 | 🆕 🟠 **DataProtection anahtarları** | `# 🚧 12.24` → *12.24d* | Hiç yapılandırılmamış → her dağıtımda **bütün panel oturumları düşer**, antiforgery kırılır (ayrıntı 12.24d) |
