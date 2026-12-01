@@ -1,5 +1,30 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: PLAY GÜN 1 — 12.24a + B5 + Y2 + Y10 + Y11 + Y15 + Y16 (1 Aralık 2026, ikinci oturum)
+>
+> **İstek:** projeyi ayağa kaldır, `ARCHITECTURE.md` + `CODE_REVIEW_CHECKLIST.md` + `Memory_Bank/`'i oku,
+> panodaki işleri öncelik sırasıyla bir oturuma sığacak kadar yap, sonunda dokümanları güncelle + commit + push.
+> Kullanıcı 1–2 gün içinde **alan adı, sunucu ve Play geliştirici hesabını** açacak.
+>
+> **Yapılan (`0e` → Gün 1 tamamen):**
+> - 🔴 **12.24a KAPANDI** — kritik dosya yükleme açığı. Kapı çağırandan **diske yazmanın tek sahibine**
+>   (`LocalFileStorageService` + saf `UploadPolicy`) indi; panel ret filtresi; `/uploads` ikinci hattı
+>   (`UploadsStaticFiles`, API+panel tek tanım); konteynerde yayın ağacı **root'un** (ölçüldü).
+> - 🟠 **B5** API güvenlik başlıkları · 🔴 **Y2** flavorsuz AAB derlenmez (iki yönlü gerçek derleme) ·
+>   🟠 **Y11** geçici hata oturumu düşürmez · 🟠 **Y10** zorunlu güncelleme kapısı (`GET /v1/app/version`,
+>   anonim, fail-open) · 🟡 **Y15** Seq port çakışması · 🟡 **Y16** §9 düzeltmesi.
+> - Görünmez sözleşmeler **86 → 90**. Bozma turu **13/13 kırmızı**.
+>
+> 🔬 **Ölçülen ve not edilen:** ad temizliği bozulduğunda panelin *kötü dosya* testi yeşil kaldı — HTML
+> zaten tür kapısında düşüyor (iki bağımsız sebep); ad ayağını *iyi görsel* testi tutuyor (kırmızıya döndü).
+> ➕ **Plan dışı:** GIF additive olarak kabul edildi (haber aynası için) · haber aynası da kapıdan geçiyor
+> (kaynağın `image/*` beyanı SVG'yi kapsıyordu → ikinci bir XSS yolu kapandı).
+>
+> **Sıradaki:** Gün 2 — Y18 · Y19 · Y12 · Y21 (Y19'un canlı doğrulaması Y20'yi bekler). Ayrıntı:
+> `Progress.md` → `# ✅ 12.24a + PLAY GÜN 1 TESLİM`.
+>
+> ---
+>
 > ## 🚀 SON OTURUM: GOOGLE PLAY TEST YAYINI — MASTER ANALİZ (1 Aralık 2026) — *kod değişikliği YOK*
 >
 > **Bağlam:** ~3 aydır geliştirme yok; Apple Developer hesabı hâlâ yok → kullanıcı 4–5 gün içinde

@@ -4,10 +4,10 @@
 > *kilidinin cinsine* göre etiketler. Soru "testi var mı?" değil (hepsinin var),
 > **"kilidi sahte mi?"**
 >
-> 📌 **Bugün 86 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
+> 📌 **Bugün 90 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
 > denetimden sonra Faz 12.7'de, **71–74** Faz 12.16'da, **75–77** Faz 12.17'de,
 > **78–80** Faz 12.19'da, **81** Faz 12.20a'da, **82** Faz 12.21b'de, **83–84** Faz 12.22'de
-> ve **85–86** Faz 12.23'te eklendi — hepsinin kaydı bu dosyanın
+> **85–86** Faz 12.23'te ve **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) eklendi — hepsinin kaydı bu dosyanın
 > sonundaki bölümlerde.
 >
 > **Bu dosya kalıcıdır.** Sonraki oturumlar baştan tasnif etmez, buradan devam eder.
@@ -493,11 +493,30 @@ bir **yapılandırma taraması**dır: manifest'in *yazdığını* denetler, Andr
 gerçekte ne yaptığını değil. Gerçek doğrulama ancak bir cihazda yedek alıp geri yüklemekle
 olur ve bu ortamda yapılamadı — **kilit bunu kendisi yazıyor** (madde 67/80'in dürüstlük deseni).
 
----
+## Faz 12.24a + Play 🚀 0 — yükleme kapısı ve üç mobil kapı (1 Aralık 2026)
+
+| # | Sözleşme | Kilit cinsi | Kilidi taşıyan dosya(lar) | Risk |
+|---|---|---|---|---|
+| 87 | Diske yazmanın **tek kapısı** `LocalFileStorageService` (tür içerikten · ad beyaz liste · kök altı · 10 MB) + `/uploads` yalnız görsel/`nosniff`/`sandbox` | **Saf + yapısal (kapsam yansımayla türer) + davranış (iki yönlü)** | `Unit/Application/Files/UploadPolicyTests.cs` · `Unit/Infrastructure/FileStorageGateTests.cs` · `Integration/Panel/PanelUploadSecurityTests.cs` · `Integration/Security/ApiSecurityHeadersTests.cs` | 🟢 |
+| 88 | `GET /v1/app/version` **anonim**; istemci kapısı **fail-open**, varsayılan 0 kimseyi engellemez | **Saf + davranış** — iki taraflı | `Unit/Application/AppVersion/AppVersionPolicyTests.cs` · `Integration/AppVersion/AppVersionEndpointTests.cs` · `mobile/test/core/update/update_policy_test.dart` | 🟢 |
+| 89 | Jeton yenileme oturumu **yalnız kesin retle** düşürür (429/5xx/bağlantı → jetonlar kalır) | **Davranış (iki yönlü)** — istemci tarafı | `mobile/test/core/network/api_client_test.dart` | 🟢 |
+| 90 | `bundleRelease` **FLAVOR=prod olmadan derlenmez**, imza kapısından önce | **Yapılandırma taraması** — istemci tarafı (Kotlin kapısı Dart'tan çalıştırılamaz) | `mobile/test/release/release_config_test.dart` + 1 Ara'daki iki yönlü gerçek derleme ölçümü | 🟠 |
+
+🔑 **87'nin kapsamı neden yansımayla türüyor:** 12.24'ün bulgusu *doğru yazılmış bir korumanın ikinci çağıranı
+kapsamamasıydı*. Kural artık çağıranda değil diske yazmanın sahibinde; test de çağıranları değil **sahipleri**
+(`IFileStorageService` gerçeklemeleri) sayıyor — üçüncü bir çağıran yazılırsa korunmak için hiçbir şey yapması
+gerekmiyor, ikinci bir gerçekleme yazılırsa test onu kendiliğinden deniyor. Bozma turu **5/5 kırmızı**
+(ad temizliği · tür denetimi · `/uploads` ikinci hattı · başlık ara katmanı · panel ret filtresi).
+
+⚠️ **90 🟠 ve sebebi bilinen:** kapı Gradle'da (Kotlin) yaşıyor; Dart testi onun **yazısını** denetler,
+Gradle'ın o yazıyla gerçekte ne yaptığını değil — madde 86 ile aynı sınıf. Gerçek davranış 1 Ara'da iki yönlü
+ölçüldü (flavorsuz → *"FLAVOR=prod olmadan"* · `FLAVOR=prod` → kapı geçildi, imza kapısına takıldı).
 
 ---
 
-📌 **Risk dağılımı bugün: 🟢🟢 7 · 🟢 76 · 🟠 3 · 🔴 0** (86 madde).
-⚠️ Üç 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
-(yanlış iddiayı yakalayamaz), madde 85–86 (istemci tarafı koşucu; 86 ayrıca yapılandırmanın
-*yazısını* denetler, Android'in davranışını değil).
+---
+
+📌 **Risk dağılımı bugün: 🟢🟢 7 · 🟢 79 · 🟠 4 · 🔴 0** (90 madde).
+⚠️ Dört 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
+(yanlış iddiayı yakalayamaz), madde 85–86 ve **90** (istemci tarafı koşucu; 86 ve 90 ayrıca yapılandırmanın
+*yazısını* denetler, Android'in/Gradle'ın davranışını değil).

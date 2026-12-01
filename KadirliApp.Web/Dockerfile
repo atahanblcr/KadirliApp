@@ -45,7 +45,15 @@ RUN apt-get update \
 # görsel mobilde 404 olur ve tersi.
 RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
 
-COPY --from=build --chown=app:app /app/publish .
+# 🔴 Faz 12.24a — yayın ağacı ROOT'UNDUR, uygulama kullanıcısı onu yalnız OKUR.
+# 12.24'e kadar `--chown=app:app` vardı: süreç kendi DLL'lerini ve panelin `wwwroot/js`'ini
+# yazabiliyordu, yani bir yol aşımı açığı doğrudan "panelin betiğini ez" demekti (20 Ağu'da
+# konteynerde ölçüldü). Yükleme kapısı artık tek sahipte; bu satır onun ikinci hattıdır.
+# Uygulamanın yazması gereken yerler AÇIKÇA sayılır: uploads (yukarıda) + logs (Serilog'un dosya
+# hedefi `logs/…ndjson` göreli yola yazıyor — dizin yazılamasaydı dosya günlüğü SESSİZCE
+# yazılmazdı; Seq ve konsol etkilenmezdi).
+COPY --from=build /app/publish .
+RUN mkdir -p /app/logs && chown app:app /app/logs
 USER app
 
 ENV ASPNETCORE_ENVIRONMENT=Production \

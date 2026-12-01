@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -36,6 +37,32 @@ val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
 val isBundlingRelease = gradle.startParameter.taskNames.any {
     it.contains("bundleRelease", ignoreCase = true)
 }
+// ── Flavor kapısı (Play 🚀 0 / Y2 — 1 Ara 2026) ────────────────────────────────
+// 🔴 `lib/core/config/env.dart` FLAVOR'ı varsayılan olarak `dev` okur. `--dart-define=FLAVOR=prod`
+// unutulan bir AAB **`http://10.0.2.2:5005`**'e bağlanır: uygulama açılır, her ekran "bağlantı yok"
+// der ve hiçbir şey durdurmaz — imza kapısının (aşağıda) kapattığı sınıfın aynısı: anahtarsız
+// `bundleRelease` derlenmiyordu ama **flavorsuz** derleniyordu.
+//
+// Flutter `--dart-define` değerlerini Gradle'a `-Pdart-defines=` ile, her biri base64 kodlu ve
+// virgülle ayrılmış olarak geçirir (FlutterPlugin aynı özelliği `findProperty` ile okur).
+// ⚠️ Kapı yalnız `bundleRelease`'te: yerelde `flutter build apk --release` (dev flavor, yerel API)
+// meşru bir kullanım ve APK mağazaya yüklenemez. Tehlikeli olan **AAB**'dir.
+// 🔑 Bu kontrol imza kontrolünden ÖNCE: ikisi birden eksikse önce bu görünür — anahtar, flavor
+// doğru olduktan sonra da gerekir; ters sırada flavor hatası anahtar alınana kadar gizlenirdi.
+val dartDefines: List<String> = (project.findProperty("dart-defines") as String?)
+    ?.split(",")
+    ?.filter { it.isNotBlank() }
+    ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+    ?: emptyList()
+if (isBundlingRelease && "FLAVOR=prod" !in dartDefines) {
+    throw GradleException(
+        "\n\n❌ Yayın app bundle'ı FLAVOR=prod olmadan üretilemez.\n" +
+            "   Varsayılan flavor `dev`: bu AAB 10.0.2.2:5005'e bağlanır ve mağazadan inen\n" +
+            "   uygulamada her ekran \"bağlantı yok\" der.\n" +
+            "   Yapılacak: flutter build appbundle --release --dart-define=FLAVOR=prod --build-number=<artan>\n"
+    )
+}
+
 if (isBundlingRelease && !hasReleaseKeystore) {
     throw GradleException(
         "\n\n❌ android/key.properties yok — yayın imzası olmadan app bundle üretilemez.\n" +

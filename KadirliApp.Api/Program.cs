@@ -198,6 +198,8 @@ app.UseConfiguredForwardedHeaders(
 app.UseSerilogRequestLogging();
 
 // Hataları {success:false, error:{code,message}, meta} kontratına çevirir
+// Faz 12.24d/B5: güvenlik başlıkları — hata yanıtları da dahil her yanıtta (ExceptionMiddleware'den ÖNCE).
+app.UseMiddleware<KadirliApp.Api.Middleware.SecurityHeadersMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
 
 // Faz 11.16 — yayın yapılandırması kapısı. Production'da güvensiz ayar varsa
@@ -220,11 +222,7 @@ if (app.Environment.IsDevelopment())
 // app.UseHttpsRedirection();
 
 // Mobil istemci yüklenen görselleri /uploads/... yolundan çeker
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(uploadsDir),
-    RequestPath = "/uploads"
-});
+app.UseStaticFiles(KadirliApp.Infrastructure.Files.UploadsStaticFiles.Options(uploadsDir)); // 12.24a: yalnız görsel + nosniff + sandbox
 
 // Faz 9.2: statik dosyalardan SONRA — /uploads görselleri limite dahil edilmez
 app.UseRateLimiter();

@@ -47,6 +47,8 @@ builder.Services.AddControllersWithViews(o =>
     // Faz 11.18: parolası yönetici tarafından belirlenmiş kullanıcı, kendi parolasını
     // seçene kadar panelin hiçbir ekranını açamaz (bkz. RequirePasswordChangeFilter).
     o.Filters.Add<KadirliApp.Web.Common.RequirePasswordChangeFilter>();
+    // Faz 12.24a: yükleme kapısının reddi 500 değil, formun sayfasında Türkçe mesaj.
+    o.Filters.Add<KadirliApp.Web.Common.FileRejectedExceptionFilter>();
 });
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -172,11 +174,7 @@ app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
 
 // app.UseHttpsRedirection();
 app.UseStaticFiles();
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(uploadsDir),
-    RequestPath = "/uploads"
-});
+app.UseStaticFiles(KadirliApp.Infrastructure.Files.UploadsStaticFiles.Options(uploadsDir)); // 12.24a: yalnız görsel + nosniff + sandbox
 
 // Statik dosyalardan SONRA: her paneli isteğini tek satır yapılandırılmış olayla loglar (css/js gürültüsü olmadan)
 app.UseSerilogRequestLogging();

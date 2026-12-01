@@ -223,7 +223,8 @@ Sayfalı uçlar `data` içinde şu zarfı döner (`PagedResult<T>`):
 - Görsel URL'leri **göreli** döner: `"/uploads/<guid>_<ad>.png"`.
 - **Kural:** istemci başına **API origin'ini ekler** → `http://localhost:5005/uploads/...`.
 - Prod'da mutlak CDN/domain isteniyorsa sunucuda `FileStorage:BaseUrl` ayarlanır (ör. `https://cdn.kadirli.app`) → URL'ler mutlak döner; istemci kuralı bozulmaz (mutlaksa olduğu gibi kullan).
-- Yükleme: `POST /v1/files/upload` (`multipart/form-data`, alan adı `file`), `[Authorize]`, ≤10 MB, yalnız jpeg/png/webp (magic-byte doğrulanır). Yanıt dosya kaydını (id + url) döner; id'ler ilgili create/update uçlarına verilir.
+- Yükleme: `POST /v1/files/upload` (`multipart/form-data`, alan adı `file`), `[Authorize]`, ≤10 MB, jpeg/png/webp/**gif** (magic-byte doğrulanır; GIF 1 Ara 2026'da **additive** olarak eklendi — kapı artık panel ve haber aynasıyla ortak, `LocalFileStorageService`). Yanıt dosya kaydını (id + url) döner; id'ler ilgili create/update uçlarına verilir. Ret kodları değişmedi: `FILE_REQUIRED` · `FILE_TOO_LARGE` · `UNSUPPORTED_FILE_TYPE`. 📌 Diskteki dosya adı istemcinin verdiği addan **türetilmez** (beyaz liste + tespit edilen uzantı) — istemci URL'yi yanıttan okumalı, tahmin etmemeli.
+- `/uploads/*` yalnız görsel uzantılarını servis eder (`.html`/`.svg`/`.txt` → **404**) ve `X-Content-Type-Options: nosniff` + `Content-Security-Policy: default-src 'none'; sandbox` taşır. API'nin her yanıtı ayrıca `X-Frame-Options: DENY` ve `Referrer-Policy: no-referrer` taşır (12.24d/B5).
 
 ---
 
@@ -495,6 +496,22 @@ sourceUrl · publishedAt · modifiedAt · readingMinutes · isFeatured · catego
 
 ---
 
+
+### Uygulama sürüm kapısı (Play 🚀 0 / Y10 — 1 Aralık 2026)
+
+- `GET /v1/app/version` — **anonim** (oturum açılamayacak kadar eski sürümde de çalışmalı).
+
+```json
+{ "success": true, "data": {
+    "android": { "minSupportedBuild": 0, "storeUrl": "https://play.google.com/store/apps/details?id=app.kadirli" },
+    "ios":     { "minSupportedBuild": 0, "storeUrl": null } } }
+```
+
+- İstemci kendi **build numarası** (`pubspec` `+N`) `minSupportedBuild`'den **küçükse** bloklayan *"Güncelleme gerekli"*
+  ekranını gösterir; `storeUrl` `null` ise buton çizilmez.
+- 🔴 **Fail-open:** uç erişilemezse, şekil tanınmazsa ya da build okunamazsa istemci **engellemez**.
+- `0` = kimse engellenmez (varsayılan). Değer **yapılandırmadadır** (`AppVersion:{Android,Ios}:MinSupportedBuild`), panelde değil.
+- Kontrat additive: `minSupportedBuild`'in anlamı değişmez; alan eklenebilir.
 
 ## Hata bildirimi (Faz 12.1)
 

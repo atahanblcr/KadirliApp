@@ -334,7 +334,19 @@ yapılacağı `Progress.md` panosunda (bölüm B). 🧪 Bozma turu **14/14 kırm
 `CommentReferenceTests` onu YAKALAYAMAZ** (sarkan işaretçi değil, yanlış iddia) — çağrı
 yerlerini **saymaktan** başka yolu yok.
 
-**1325 backend + 904 mobil test, 86 görünmez sözleşme.**
+**✅ 12.24a + PLAY GÜN 1 bitti (1 Ara 2026, ikinci oturum).** 🔴 **Kritik dosya yükleme açığı
+KAPANDI:** kural çağırandan (`FilesController`) **diske yazmanın tek sahibine** indi —
+`LocalFileStorageService` + saf `UploadPolicy` (tür **içerikten**, ad beyaz listeden, yol kökün
+altında, 10 MB); panelde ret 500 değil Türkçe mesaj (`FileRejectedExceptionFilter`); `/uploads`
+yalnız görsel + `nosniff` + `sandbox` (`UploadsStaticFiles`, API+panel **tek tanım**); konteynerde
+yayın ağacı artık **root'un** (ölçüldü: `panel.js` yazılamıyor). Kapsam **yansımayla türer**
+(`FileStorageGateTests` her `IFileStorageService` gerçeklemesini dener). Aynı oturumda: **B5** API
+güvenlik başlıkları · **Y2** flavorsuz AAB **derlenmez** (Gradle, base64 `dart-defines`) · **Y11**
+jeton yenilemede 429/5xx oturumu **düşürmez** · **Y10** zorunlu güncelleme kapısı
+(`GET /v1/app/version` **anonim**, istemci **fail-open**, `lib/core/update/`) · **Y15** · **Y16**.
+Bozma turu **13/13 kırmızı**. ⚠️ `MinSupportedBuild`'i yükseltmeden önce o build mağazada **yayında** olmalı.
+
+**1360 backend + 922 mobil test, 90 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -342,8 +354,7 @@ maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔑 **Aynı 
 **KARAR 1** — SMS'li giriş **kapanıyor**, vatandaş girişi **Google ile** (iOS'ta + Apple; 12.7'nin
 *"telefon çıpa"* kararı bilerek geri alındı, §7 madde 70 tersine döner; backend OTP'si **silinmez,
 bayrakla kapanır**) · **KARAR 2** — vefat ilanını **yalnız yönetim** yayınlar, vatandaşın
-`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce: **12.24a** (dosya yükleme, 20 Ağu
-denetimi — hâlâ açık) · **Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y2** flavor kapısı ·
+`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y10 · Y11 kapandı): **Y1** `kadirli.app` alan adı **kayıtlı değil** ·
 **Y3** yığında push bağlı değil · **Y4** vekil ağı · **Y6** gerçek mahalle listesi · **Y18–Y20**
 Google ile giriş (telefonsuz kayıt · mobil · OAuth + **üç SHA-1**) · yedek + TLS; 🟠 **Y21** vefat.
 Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar bekliyor.
@@ -399,6 +410,11 @@ gerekir; modül değilse **rolsüz** `[Authorize]` yaz.
 ⚠️ **Açılışta çalışan bir iş** (göç, seed, ısınma) yazarsan kilidi **veritabanına** koy
 (`SchemaMigrationLock` deseni) — konteynerleşince iki replika aynı anda açılır ve iki
 eşzamanlı `Migrate()`'in belirtisi hata değil **bozuk şemadır**.
+⚠️ **Kullanıcıdan/dışarıdan gelen bir dosyayı diske yazacaksan `IFileStorageService`'ten geçir**
+(§7 madde 87): tür, ad, yol ve boyut kapısı **orada** — çağıranda değil. Kendi `File.Write`'ını yazan
+yol 12.24a'nın bulgusunu birebir tekrarlar (*koruma bir çağıranda yaşıyordu, ikinci çağıran unuttu*).
+Yeni bir **görsel türü** gerekiyorsa `UploadPolicy.DetectImage` **ve** `UploadsStaticFiles`'ın uzantı
+listesi **birlikte** genişler — yoksa dosya yazılır ama **404** ile servis edilir.
 ⚠️ **Bir ayarı REDDEDEN kapı** yazarken kabul edeceği bir değerin **gerçekten var olduğunu
 ölç** (12.21b): iki kapı ayrı ayrı doğru olup birlikte geçilemez olabilir.
 ⚠️ **`wwwroot`'a dosya eklerken** en az bir yerden başvurulmalı — `wwwroot/lib` altındaki her
@@ -496,7 +512,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (86 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (90 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -504,7 +520,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 86 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 90 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -556,7 +572,14 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 `mobile/test/features/settings/settings_screen_widget_test.dart` (dürüstlük ayağı) +
 `mobile/test/release/release_config_test.dart` (yedekleme kapısının **iki yönü**) +
 `mobile/test/features/{news/saved_news_store_test,ads/ad_draft_store_test,taxis/recent_taxi_calls_store_test}.dart`
-(madde **62**'nin 12.23'te yazılan davranış ayağı).
+(madde **62**'nin 12.23'te yazılan davranış ayağı).,
+**87** → `Unit/Application/Files/UploadPolicyTests.cs` (saf) + `Unit/Infrastructure/FileStorageGateTests.cs`
+(**yansıma** — her `IFileStorageService` gerçeklemesi) + `Integration/Panel/PanelUploadSecurityTests.cs` +
+`Integration/Security/ApiSecurityHeadersTests.cs`,
+**88** → `Unit/Application/AppVersion/` + `Integration/AppVersion/AppVersionEndpointTests.cs` (**anonimlik**) +
+`mobile/test/core/update/update_policy_test.dart` (iki yönlü + fail-open),
+**89–90 istemci tarafı** → `mobile/test/core/network/api_client_test.dart` (429/5xx korur · 403 temizler) +
+`mobile/test/release/release_config_test.dart` (flavor kapısı; Kotlin kapısını Dart çalıştıramaz — iki yön gerçek derlemeyle ölçüldü).
 
 ## Değişmez kurallar
 

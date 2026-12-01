@@ -283,6 +283,57 @@ void main() {
       expect(await store.readRefreshToken(), 'REFRESH-1');
     });
 
+    // ── Y11 (1 Ara 2026): geçici sunucu hatası oturumu DÜŞÜRMEZ ──
+    // Eskiden bağlantı sorunu dışındaki her hata "ret" sayılıyordu: dağıtım anındaki bir
+    // 502 ya da hız sınırının 429'u, erişim jetonu dolmuş her kullanıcıyı sessizce çıkarıyordu.
+    for (final transient in [429, 500, 502, 503]) {
+      test('refresh $transient alırsa oturum SİLİNMEZ (geçici hata)', () async {
+        final store = InMemoryTokenStore(accessToken: 'OLD', refreshToken: 'REFRESH-1');
+        var expiredSignals = 0;
+        final adapter = FakeHttpAdapter((options) async {
+          if (options.path == '/v1/auth/refresh') {
+            return jsonResponse(errorEnvelope('SERVER_ERROR', 'Geçici hata.'), statusCode: transient);
+          }
+          return jsonResponse(errorEnvelope('UNAUTHORIZED', 'Oturum geçersiz.'), statusCode: 401);
+        });
+        final client = clientWith(
+          (_) async => throw UnimplementedError(),
+          tokenStore: store,
+          adapter: adapter,
+          onSessionExpired: () => expiredSignals++,
+        );
+
+        await _captureError(() => client.get('/v1/users/me'));
+
+        expect(expiredSignals, 0, reason: '$transient jetonu değil sunucunun o anki durumunu söyler');
+        expect(await store.readRefreshToken(), 'REFRESH-1');
+      });
+    }
+
+    // İkinci yön: kesin ret (403 — hesap engelli) hâlâ oturumu temizler. Yalnız "geçici
+    // hata oturumu korur" iddia edilseydi "hiçbir zaman çıkış yapma" gerçeklemesi de yeşil kalırdı.
+    test('refresh 403 alırsa (hesap engelli) oturum temizlenir', () async {
+      final store = InMemoryTokenStore(accessToken: 'OLD', refreshToken: 'REFRESH-1');
+      var expiredSignals = 0;
+      final adapter = FakeHttpAdapter((options) async {
+        if (options.path == '/v1/auth/refresh') {
+          return jsonResponse(errorEnvelope('FORBIDDEN', 'Hesabınız engellenmiştir.'), statusCode: 403);
+        }
+        return jsonResponse(errorEnvelope('UNAUTHORIZED', 'Oturum geçersiz.'), statusCode: 401);
+      });
+      final client = clientWith(
+        (_) async => throw UnimplementedError(),
+        tokenStore: store,
+        adapter: adapter,
+        onSessionExpired: () => expiredSignals++,
+      );
+
+      await _captureError(() => client.get('/v1/users/me'));
+
+      expect(expiredSignals, 1);
+      expect(await store.hasSession(), isFalse);
+    });
+
     test('login 401\'i yenileme denemez (kimlik hatası)', () async {
       final store = InMemoryTokenStore(accessToken: 'OLD', refreshToken: 'REFRESH-1');
       final adapter = FakeHttpAdapter(

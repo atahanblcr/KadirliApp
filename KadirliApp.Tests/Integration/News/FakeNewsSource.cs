@@ -117,6 +117,13 @@ public class FakeNewsImageDownloader : INewsImageDownloader
 {
     public int Downloads { get; private set; }
 
+    /// <summary>
+    /// Faz 12.24a: depolamanın tek kapısı türü <b>içerikten</b> tespit ediyor → sahte görsel
+    /// gerçek bir WebP imzası taşımalı (eskiden <c>{1,2,3,4}</c> idi ve kapı onu haklı olarak reddeder).
+    /// </summary>
+    public static readonly byte[] TinyWebp =
+        { (byte)'R', (byte)'I', (byte)'F', (byte)'F', 4, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P', 0, 0, 0, 0 };
+
     /// <summary>İndirme başarısız olsun (görselsiz haber yine inmeli).</summary>
     public bool Fail { get; set; }
 
@@ -126,6 +133,6 @@ public class FakeNewsImageDownloader : INewsImageDownloader
 
         Downloads++;
         return Task.FromResult<NewsImageDownload?>(
-            new NewsImageDownload(new byte[] { 1, 2, 3, 4 }, "image/webp", Path.GetFileName(new Uri(url).LocalPath)));
+            new NewsImageDownload(TinyWebp, "image/webp", Path.GetFileName(new Uri(url).LocalPath)));
     }
 }

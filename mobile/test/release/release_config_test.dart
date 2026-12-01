@@ -228,4 +228,37 @@ void main() {
       }
     });
   });
+
+  // ── Play 🚀 0 / Y2 (1 Ara 2026): flavorsuz AAB derlenmez ──
+  // Kapı Gradle'da (Kotlin) ve bir Dart testi onu ÇALIŞTIRAMAZ; bu yüzden iki yönü 1 Ara'da
+  // gerçek derlemeyle ölçüldü (flavorsuz → "FLAVOR=prod olmadan" · FLAVOR=prod → kapı geçildi,
+  // imza kapısına takıldı). Bu test kapının SİLİNMESİNİ ve iki tuzağını yakalar.
+  group('Android — yayın bundle\'ı prod flavor ister (Y2)', () {
+    final gradle = File('android/app/build.gradle.kts');
+
+    test('bundleRelease, dart-defines içinde FLAVOR=prod yoksa durur', () {
+      final source = gradle.readAsStringSync();
+      expect(source, contains('findProperty("dart-defines")'),
+          reason: 'Flutter --dart-define değerlerini Gradle\'a bu özellikle geçirir');
+      expect(source, contains('Base64.getDecoder()'),
+          reason: 'değerler base64 kodlu gelir — ham dizgide "FLAVOR=prod" aramak HİÇBİR ZAMAN eşleşmez '
+              've kapı her AAB\'yi (prod dahil) durdururdu');
+      expect(source, contains('isBundlingRelease && "FLAVOR=prod" !in dartDefines'));
+    });
+
+    test('flavor kapısı imza kapısından ÖNCE değerlendirilir', () {
+      final source = gradle.readAsStringSync();
+      final flavorGate = source.indexOf('"FLAVOR=prod" !in dartDefines');
+      final signingGate = source.indexOf('isBundlingRelease && !hasReleaseKeystore');
+      expect(flavorGate, greaterThan(0));
+      expect(signingGate, greaterThan(flavorGate),
+          reason: 'ters sırada flavor hatası, anahtar alınana kadar gizlenir');
+    });
+
+    test('Env varsayılanı hâlâ dev — kapının var olma sebebi', () {
+      // Varsayılan bir gün prod yapılırsa bu kapı gereksizleşir; o zaman bilerek kaldırılmalı.
+      expect(File('lib/core/config/env.dart').readAsStringSync(),
+          contains("String.fromEnvironment('FLAVOR', defaultValue: 'dev')"));
+    });
+  });
 }

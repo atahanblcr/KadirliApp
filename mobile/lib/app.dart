@@ -6,6 +6,7 @@ import 'core/push/push_messaging.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/update/update_gate.dart';
 import 'features/notifications/application/push_controller.dart';
 
 /// Uygulama kökü: tema + yönlendirme + yerelleştirme + push borusu.
@@ -63,10 +64,12 @@ class _KadirliAppState extends ConsumerState<KadirliApp> {
 
       // Erişilebilirlik: sistem yazı boyutu saygı görür ama aşırı büyümede
       // düzen bozulmasın diye üst sınır konur (MOBILE_UX_PLAN §0.6).
+      // Play 🚀 0 / Y10: zorunlu güncelleme kapısı Navigator'ın ÜSTÜNDE — derin bağlantı
+      // ya da bildirimle başka ekrana gidilerek atlanamaz.
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         minScaleFactor: 0.9,
         maxScaleFactor: 1.4,
-        child: child ?? const SizedBox.shrink(),
+        child: UpdateGate(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

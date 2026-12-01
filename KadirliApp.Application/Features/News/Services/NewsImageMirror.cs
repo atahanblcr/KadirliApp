@@ -147,14 +147,17 @@ public class NewsImageMirror
         try
         {
             using var stream = new MemoryStream(download.Content);
-            var storedUrl = await _storage.UploadFileAsync(stream, download.FileName, download.ContentType, ct);
+            // 12.24a: kaynağın beyan ettiği `image/*` yetmez (SVG de `image/*`'dır) — tür,
+            // depolamanın tek kapısında içerikten tespit edilir; görsel değilse ret → null.
+            var stored = await _storage.UploadFileAsync(stream, download.FileName, download.ContentType, ct);
+            var storedUrl = stored.Url;
 
             var file = new File
             {
                 OriginalName = download.FileName,
                 FileName = Path.GetFileName(storedUrl),
-                MimeType = download.ContentType,
-                SizeBytes = download.Content.LongLength,
+                MimeType = stored.ContentType,
+                SizeBytes = stored.SizeBytes,
                 StoragePath = storedUrl,
                 CdnUrl = storedUrl,
                 ModuleType = "news",

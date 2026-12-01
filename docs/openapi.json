@@ -1417,6 +1417,18 @@
                 }
             }
         },
+        "/v1/app/version": {
+            "get": {
+                "tags": [
+                    "App"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/v1/auth/login": {
             "post": {
                 "tags": [
@@ -11883,6 +11895,9 @@
         },
         {
             "name": "AnnouncementsAdmin"
+        },
+        {
+            "name": "App"
         },
         {
             "name": "Auth"

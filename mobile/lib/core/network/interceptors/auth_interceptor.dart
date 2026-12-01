@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../api_exception.dart';
 import '../token_store.dart';
@@ -124,9 +125,12 @@ class AuthInterceptor extends Interceptor {
       final api = error.error is ApiException
           ? error.error as ApiException
           : ApiException.fromDio(error);
-      // Bağlantı sorununda oturumu DÜŞÜRME — kullanıcı çevrimdışıyken
-      // hesabından atılmamalı; yalnız sunucu reddettiyse temizle.
-      if (api.isConnectionProblem) return null;
+      // Oturumu YALNIZ sunucu jetonu kesin olarak REDDETTİYSE düşür.
+      // 🔴 Play 🚀 0 / Y11: eskiden bağlantı sorunu dışındaki HER hata ret sayılıyordu →
+      // dağıtım anındaki bir 502, hız sınırının 429'u ya da geçici bir 500 erişim jetonu
+      // dolmuş her kullanıcıyı SESSİZCE çıkarıyordu (yorum "yalnız sunucu reddettiyse"
+      // diyordu, kod demiyordu). Geçici hatada jetonlar kalır; bir sonraki istek yeniden dener.
+      if (!isDefinitiveRefreshRejection(error.response?.statusCode, api)) return null;
       return _failRefresh();
     }
   }
@@ -145,4 +149,18 @@ class AuthInterceptor extends Interceptor {
     final normalized = Uri.tryParse(path)?.path ?? path;
     return _authPaths.any(normalized.endsWith);
   }
+}
+
+/// Yenileme hatası jetonun **kesin reddi** mi, yoksa geçici bir arıza mı? (Y11)
+///
+/// Kesin ret yalnız sunucunun jetonu **değerlendirip** geri çevirdiği durumdur: 401
+/// (geçersiz/iptal), 403 (hesap engelli/pasif) ve isteğin kendisini reddeden diğer 4xx'ler.
+/// 408/429 ve 5xx sunucunun **o an** cevap veremediğini söyler — jetonu değil; bağlantı
+/// sorunu da öyle. Durum kodu hiç yoksa (çevrimdışı, zaman aşımı) karar verilmez → geçici.
+@visibleForTesting
+bool isDefinitiveRefreshRejection(int? statusCode, ApiException error) {
+  if (error.isConnectionProblem) return false;
+  if (statusCode == null) return false;
+  if (statusCode == 408 || statusCode == 429) return false;
+  return statusCode >= 400 && statusCode < 500;
 }

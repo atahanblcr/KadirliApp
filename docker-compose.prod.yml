@@ -64,7 +64,9 @@ services:
     volumes:
       - seqdata:/data
     ports:
-      - "127.0.0.1:8081:80"   # ⚠️ yalnız loopback — arayüz internete açılmaz
+      # ⚠️ yalnız loopback — arayüz internete açılmaz. 🐛 Y15 (1 Ara 2026): 8081 idi ve panelin
+      # varsayılan WEB_PORT'u da 8081 → şablon değerleriyle yığın "port is already allocated" ile açılmıyordu.
+      - "127.0.0.1:${SEQ_UI_PORT:-5380}:80"
 
   api:
     build:
