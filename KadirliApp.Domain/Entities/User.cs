@@ -5,7 +5,12 @@ namespace KadirliApp.Domain.Entities;
 
 public class User : BaseEntity, ISoftDeletable
 {
-    public string Phone { get; set; } = default!;
+    /// <summary>
+    /// Play 🚀 0 / Y18 (KARAR 1): artık <b>boş olabilir</b> — Google/Apple ile açılan hesabın telefonu yok.
+    /// Benzersizlik sürüyor (Postgres benzersiz indeksi birden çok NULL'a izin verir). Personel hesapları
+    /// telefonla açılmaya devam eder (<c>CreateStaffCommand</c>).
+    /// </summary>
+    public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? Password { get; set; }
     public string? Username { get; set; }

@@ -13,18 +13,37 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Au
     private readonly IJwtProvider _jwtProvider;
     private readonly IUnitOfWork _uow;
     private readonly LegalSettings _legal;
+    private readonly PhoneLoginSettings _phoneLogin;
 
-    public RegisterCommandHandler(IJwtProvider jwtProvider, IUnitOfWork uow, LegalSettings legal)
+    public RegisterCommandHandler(IJwtProvider jwtProvider, IUnitOfWork uow, LegalSettings legal, PhoneLoginSettings phoneLogin)
     {
         _jwtProvider = jwtProvider;
         _uow = uow;
         _legal = legal;
+        _phoneLogin = phoneLogin;
     }
 
     public async Task<AuthTokens> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        var phone = _jwtProvider.ValidateTempToken(request.TempToken)
-            ?? throw new UnauthorizedException("Geçersiz veya süresi dolmuş kayıt token'ı. Lütfen tekrar OTP isteyin.");
+        // 🔴 Play 🚀 0 / Y18 (KARAR 1, 1 Ara 2026) — §7 madde 70 BİLEREK TERSİNE döndü.
+        // 12.7: "kayıt İKİ jeton ister, telefon çıpadır". Artık kayıt şu ikisinden BİRİYLE tamamlanır:
+        //  • telefon jetonu (OTP)  — yalnız telefon girişi AÇIKKEN (bayrak kapalıyken arka kapı olmasın),
+        //  • sosyal kayıt jetonu  — telefonsuz; hesap Google/Apple kimliğine dayanır.
+        // Bedeli (Progress.md KARAR 1): yasaklanan kişi yeni bir Google hesabıyla dönebilir; ilan
+        // `pending` başladığı ve vefat yalnız yönetimde olduğu için hasar moderatör yükünde kalır.
+        string? phone = null;
+        if (!string.IsNullOrWhiteSpace(request.TempToken))
+        {
+            if (!_phoneLogin.Enabled)
+                throw new AppException(PhoneLoginSettings.DisabledMessage, PhoneLoginSettings.DisabledCode);
+
+            phone = _jwtProvider.ValidateTempToken(request.TempToken)
+                ?? throw new UnauthorizedException("Geçersiz veya süresi dolmuş kayıt token'ı. Lütfen tekrar OTP isteyin.");
+        }
+        else if (string.IsNullOrWhiteSpace(request.SocialToken))
+        {
+            throw new UnauthorizedException("Kayıt için bir giriş oturumu gerekli. Lütfen \"Google ile giriş\" ile başlayın.");
+        }
 
         var username = (request.Username ?? string.Empty).Trim();
         if (username.Length is < 3 or > 30 || username.Any(char.IsWhiteSpace))
@@ -35,14 +54,17 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Au
 
         var users = _uow.Repository<User>();
 
-        if (await users.Query().AnyAsync(x => x.Phone == phone, cancellationToken))
-            throw new ConflictException("Bu telefon numarası zaten kayıtlı. Lütfen OTP ile giriş yapın.");
+        if (phone is not null)
+        {
+            if (await users.Query().AnyAsync(x => x.Phone == phone, cancellationToken))
+                throw new ConflictException("Bu telefon numarası zaten kayıtlı. Lütfen OTP ile giriş yapın.");
 
-        // verify-otp'deki soft-delete koruması burada da gerekir (temp token 30 dk geçerli).
-        var isDeleted = await users.Query().IgnoreQueryFilters()
-            .AnyAsync(x => x.Phone == phone && x.DeletedAt != null, cancellationToken);
-        if (isDeleted)
-            throw new ForbiddenException("Bu hesap silinmiş. Destek ile iletişime geçin.");
+            // verify-otp'deki soft-delete koruması burada da gerekir (temp token 30 dk geçerli).
+            var isDeleted = await users.Query().IgnoreQueryFilters()
+                .AnyAsync(x => x.Phone == phone && x.DeletedAt != null, cancellationToken);
+            if (isDeleted)
+                throw new ForbiddenException("Bu hesap silinmiş. Destek ile iletişime geçin.");
+        }
 
         var lowered = username.ToLower();
         if (await users.Query().AnyAsync(

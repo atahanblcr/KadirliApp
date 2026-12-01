@@ -8,7 +8,6 @@ import '../../../core/preferences/app_preferences.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/utils/utils.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/application/auth_controller.dart';
 import 'widgets/notification_preferences_card.dart';
@@ -98,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
                     initial: user.initial,
                     name: user.displayName,
                     photoUrl: user.profilePhotoUrl,
-                    subtitle: AppPhone.display(user.phone),
+                    subtitle: user.contactLine,
                   ),
                   if (user.primaryNeighborhoodName != null) ...[
                     AppSpacing.gapMd,

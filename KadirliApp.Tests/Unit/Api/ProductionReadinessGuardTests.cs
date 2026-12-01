@@ -22,6 +22,9 @@ public class ProductionReadinessGuardTests
     /// <summary>Yayına HAZIR bir yapılandırma — testler bunun üstünde tek ayar bozar.</summary>
     private static Dictionary<string, string?> HealthyProductionSettings() => new()
     {
+        // Y18: bu "sağlıklı" senaryo TELEFON girişi açık olanıdır (eski yol, bayrakla açılabilir);
+        // KARAR 1'in asıl üretim senaryosu aşağıdaki HealthySocialOnlySettings.
+        ["Auth:Phone:Enabled"] = "true",
         ["Otp:DevMode"] = "false",
         // 🐛 Faz 12.21b: burada yıllarca elle yazılmış "Netgsm" duruyordu ve o sağlayıcı
         // PROJEDE HİÇ YOKTU — yani "sağlıklı üretim yapılandırması" hiçbir zaman var
@@ -79,6 +82,57 @@ public class ProductionReadinessGuardTests
         var act = () => Validate(HealthyProductionSettings());
 
         act.Should().NotThrow();
+    }
+
+    /// <summary>
+    /// 🔴 Y18 / KARAR 1 — <b>vatandaş girişi yalnız Google ile</b>: telefon kapalı, SMS sağlayıcısı
+    /// <c>Dev</c>, hatta <c>Otp:DevMode=true</c> — kapı GEÇER. 12.21b'den beri API Production'da hiçbir
+    /// değerle açılmıyordu; bu test açılabilen bir bileşimin <b>gerçekten var olduğunu</b> ölçer
+    /// (12.21b dersi: reddeden kapı yazarken kabul edeceği değerin var olduğunu ölç).
+    /// </summary>
+    [Fact]
+    public void SocialOnly_production_opens_even_without_an_sms_provider()
+    {
+        var settings = HealthySocialOnlySettings();
+
+        var act = () => Validate(settings);
+
+        act.Should().NotThrow();
+    }
+
+    /// <summary>İkinci yön: iki giriş yolu da kapalıysa kapı durdurur — "kimse giremez" sessiz kalmaz.</summary>
+    [Fact]
+    public void No_login_path_at_all_is_a_blocker()
+    {
+        var settings = HealthySocialOnlySettings();
+        settings["Auth:Social:Enabled"] = "false";
+
+        var act = () => Validate(settings);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*HİÇBİR giriş yolu*");
+    }
+
+    /// <summary>Üçüncü yön: telefon AÇIKKEN SMS engeli hâlâ geçerli (bayrak engeli kaldırmadı, koşula bağladı).</summary>
+    [Fact]
+    public void Phone_login_enabled_still_requires_a_real_sms_provider()
+    {
+        var settings = HealthySocialOnlySettings();
+        settings["Auth:Phone:Enabled"] = "true";
+
+        var act = () => Validate(settings);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Sms:Provider*");
+    }
+
+    private static Dictionary<string, string?> HealthySocialOnlySettings()
+    {
+        var s = HealthyProductionSettings();
+        s["Auth:Phone:Enabled"] = "false";
+        s["Sms:Provider"] = "Dev";
+        s["Otp:DevMode"] = "true";
+        s["Auth:Social:Enabled"] = "true";
+        s["Auth:Social:Google:ClientIds:0"] = "123-abc.apps.googleusercontent.com";
+        return s;
     }
 
     [Fact]

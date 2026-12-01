@@ -3787,7 +3787,6 @@ namespace KadirliApp.Infrastructure.Migrations
                         .HasColumnName("password_changed_at");
 
                     b.Property<string>("Phone")
-                        .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("character varying(15)")
                         .HasColumnName("phone");

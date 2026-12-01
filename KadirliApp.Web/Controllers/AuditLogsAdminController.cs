@@ -90,7 +90,7 @@ public class AuditLogsAdminController : Controller
             .IgnoreQueryFilters()
             .Where(u => u.Role == UserRole.Moderator || u.Role == UserRole.Admin || u.Role == UserRole.SuperAdmin)
             .OrderBy(u => u.Username)
-            .Select(u => new StaffOption(u.Id, u.Username ?? u.Phone, u.DeletedAt != null))
+            .Select(u => new StaffOption(u.Id, u.Username ?? u.Phone ?? "—", u.DeletedAt != null))
             .ToListAsync();
 
         return View(result);

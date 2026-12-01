@@ -79,6 +79,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 { "ConnectionStrings:Postgres", _dbContainer.GetConnectionString() },
                 { "ConnectionStrings:Redis", _redisContainer.GetConnectionString() },
                 { "Otp:DevMode", "true" }, // Ensure dev mode is on so we get predictable OTP
+                // Y18: üretim varsayılanı KAPALI (KARAR 1); testler kullanıcıyı hâlâ OTP ile giriş yaptırıyor
+                // (GetUserTokenAsync 23 yerde). Kapalı yolun kendisi PhoneLoginFlagTests'te ölçülür.
+                { "Auth:Phone:Enabled", "true" },
                 // Faz 9.2: testler art arda istek attığından auth rate limit'i testte gevşetilir
                 { "RateLimiting:Auth:PermitLimit", "1000" },
                 { "RateLimiting:AuthSignup:PermitLimit", "1000" },

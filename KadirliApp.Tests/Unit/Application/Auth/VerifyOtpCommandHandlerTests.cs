@@ -41,7 +41,8 @@ public class VerifyOtpCommandHandlerTests
             _jwtProviderMock.Object,
             _otpServiceMock.Object,
             _uowMock.Object,
-            _loginAttemptsMock.Object
+            _loginAttemptsMock.Object,
+            new KadirliApp.Application.Features.Auth.PhoneLoginSettings { Enabled = true }
         );
     }
 

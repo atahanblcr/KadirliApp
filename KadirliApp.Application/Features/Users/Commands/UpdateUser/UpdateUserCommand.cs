@@ -31,7 +31,10 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, ApiRe
         if (user == null)
             return ApiResponse<bool>.FailureResponse("USER_NOT_FOUND", "Kullanıcı bulunamadı.");
 
-        user.Phone = request.Dto.Phone;
+        // 🔴 Y18: telefonsuz (sosyal) hesap panelden düzenlenince form telefonu BOŞ gönderir. Boş dizgi
+        // yazılsaydı ikinci böyle kullanıcı `users.phone` benzersiz indeksine çarpardı (NULL çoğul olabilir,
+        // "" olamaz) ve yönetici açıklamasız bir 500 görürdü. Boş → NULL.
+        user.Phone = string.IsNullOrWhiteSpace(request.Dto.Phone) ? null : request.Dto.Phone.Trim();
         user.Email = request.Dto.Email;
         user.Username = request.Dto.Username;
         user.Age = request.Dto.Age;

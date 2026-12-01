@@ -51,11 +51,11 @@ public static class MockDataSeeder
 
             var ads = new[]
             {
-                new Ad { Title = "Sahibinden Temiz Fiat Egea", Description = "2021 model, 45.000 km, boyasız değişensiz.", Price = 750000, CategoryId = CatId("Araçlar"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone, Status = "pending" },
-                new Ad { Title = "Merkez Konumda 3+1 Kiralık Daire", Description = "Savrun mahallesinde, yeni binada, doğalgazlı.", Price = 9000, CategoryId = CatId("Emlak"), UserId = user2.Id, SellerName = "Ayşe D.", ContactPhone = user2.Phone, Status = "pending" },
-                new Ad { Title = "Az Kullanılmış Çamaşır Makinesi", Description = "Arçelik 9 kg, 2 yıllık, sorunsuz çalışıyor.", Price = 8500, CategoryId = CatId("Ev Eşyası"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddDays(-2) },
-                new Ad { Title = "iPhone 13 128 GB", Description = "Kutulu faturalı, batarya sağlığı %89.", Price = 28000, CategoryId = CatId("Elektronik"), UserId = user2.Id, SellerName = "Ayşe D.", ContactPhone = user2.Phone, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddDays(-1) },
-                new Ad { Title = "Simental Düve", Description = "14 aylık, aşıları tam, sağlıklı.", Price = 95000, CategoryId = CatId("Hayvanlar"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddHours(-6) }
+                new Ad { Title = "Sahibinden Temiz Fiat Egea", Description = "2021 model, 45.000 km, boyasız değişensiz.", Price = 750000, CategoryId = CatId("Araçlar"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone!, Status = "pending" },
+                new Ad { Title = "Merkez Konumda 3+1 Kiralık Daire", Description = "Savrun mahallesinde, yeni binada, doğalgazlı.", Price = 9000, CategoryId = CatId("Emlak"), UserId = user2.Id, SellerName = "Ayşe D.", ContactPhone = user2.Phone!, Status = "pending" },
+                new Ad { Title = "Az Kullanılmış Çamaşır Makinesi", Description = "Arçelik 9 kg, 2 yıllık, sorunsuz çalışıyor.", Price = 8500, CategoryId = CatId("Ev Eşyası"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone!, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddDays(-2) },
+                new Ad { Title = "iPhone 13 128 GB", Description = "Kutulu faturalı, batarya sağlığı %89.", Price = 28000, CategoryId = CatId("Elektronik"), UserId = user2.Id, SellerName = "Ayşe D.", ContactPhone = user2.Phone!, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddDays(-1) },
+                new Ad { Title = "Simental Düve", Description = "14 aylık, aşıları tam, sağlıklı.", Price = 95000, CategoryId = CatId("Hayvanlar"), UserId = user1.Id, SellerName = "Ahmet K.", ContactPhone = user1.Phone!, Status = "approved", ApprovedBy = admin.Id, ApprovedAt = now.AddHours(-6) }
             };
             foreach (var ad in ads)
             {

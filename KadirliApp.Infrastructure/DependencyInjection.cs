@@ -73,6 +73,13 @@ public static class DependencyInjection
                 .GetValue($"{Application.Features.Legal.LegalSettings.SectionName}:RequireConsentAtRegistration", true)
         });
 
+        // Play 🚀 0 / Y18 — telefon girişi bayrağı (KARAR 1). Aynı desen: çözülme anında okunur.
+        services.AddSingleton(sp => new Application.Features.Auth.PhoneLoginSettings
+        {
+            Enabled = sp.GetRequiredService<IConfiguration>()
+                .GetValue(Application.Features.Auth.PhoneLoginSettings.ConfigKey, false)
+        });
+
         // Faz 12.1 — hata günlüğü yazıcısı. Tek örnek iki rolü birden üstlenir: istek
         // yolundaki IErrorLogSink (kuyruğa bırakır) ve arka plandaki BackgroundService
         // (kuyruğu boşaltır). ⚠️ Üçü de AYNI örneği çözmeli — ayrı örnekler olsaydı

@@ -13,13 +13,16 @@ public sealed class VerifyOtpCommandHandler : IRequestHandler<VerifyOtpCommand, 
     private readonly IOtpService _otpService;
     private readonly IUnitOfWork _uow;
     private readonly ILoginAttemptRecorder _loginAttempts;
+    private readonly PhoneLoginSettings _phone;
 
     public VerifyOtpCommandHandler(
         IJwtProvider jwtProvider,
         IOtpService otpService,
         IUnitOfWork uow,
-        ILoginAttemptRecorder loginAttempts)
+        ILoginAttemptRecorder loginAttempts,
+        PhoneLoginSettings phone)
     {
+        _phone = phone;
         _jwtProvider = jwtProvider;
         _otpService = otpService;
         _uow = uow;
@@ -28,6 +31,10 @@ public sealed class VerifyOtpCommandHandler : IRequestHandler<VerifyOtpCommand, 
 
     public async Task<VerifyOtpResult> Handle(VerifyOtpCommand request, CancellationToken cancellationToken)
     {
+        // Y18 (KARAR 1): bayrak kapalıyken OTP doğrulaması da kapalı — fail-closed.
+        if (!_phone.Enabled)
+            throw new AppException(PhoneLoginSettings.DisabledMessage, PhoneLoginSettings.DisabledCode);
+
         var phone = request.Phone.Trim();
         var repo = _uow.Repository<User>();
 

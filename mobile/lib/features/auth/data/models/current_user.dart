@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../core/utils/phone.dart';
 import 'notification_preferences.dart';
 
 part 'current_user.freezed.dart';
@@ -14,7 +15,10 @@ part 'current_user.g.dart';
 abstract class CurrentUser with _$CurrentUser {
   const factory CurrentUser({
     required String id,
-    required String phone,
+    /// Play 🚀 0 / Y18 (KARAR 1): Google/Apple ile açılan hesapta sunucu `null` gönderir.
+    /// ⚠️ `required String` kalsaydı telefonsuz ilk kullanıcıda **ayrıştırma patlar** ve
+    /// oturum hiç açılamazdı (hata ekranı bile değil — profil okunamaz).
+    String? phone,
     String? username,
     String? email,
     int? age,
@@ -59,6 +63,17 @@ abstract class CurrentUser with _$CurrentUser {
   String get initial {
     final first = displayName.substring(0, 1);
     return first == 'i' ? 'İ' : first.toUpperCase();
+  }
+
+  /// Profil/Ayarlar'da adın altındaki iletişim satırı — **tek sahip** (Y18).
+  ///
+  /// Telefon varsa biçimli telefon; Google/Apple ile açılmış (telefonsuz) hesapta
+  /// e-posta; ikisi de yoksa `null` → satır hiç çizilmez (boş satır ya da "—" değil).
+  String? get contactLine {
+    final p = phone?.trim();
+    if (p != null && p.isNotEmpty) return AppPhone.display(p);
+    final e = email?.trim();
+    return (e == null || e.isEmpty) ? null : e;
   }
 
   /// Normal kullanıcı mı (hesap silme yalnız `user` rolünde mümkün —

@@ -21,7 +21,8 @@ namespace KadirliApp.Tests.Integration.Auth;
 /// </summary>
 /// <remarks>
 /// Kilitlediği görünmez sözleşmeler: <b>68</b> (<c>aud</c>), <b>69</b> (e-posta eşleşmesiyle
-/// otomatik bağlama yasak), <b>70</b> (sosyal giriş OTP'yi atlamaz).
+/// otomatik bağlama yasak), <b>70</b> (Y18 ile tersine döndü: telefonsuz kayıt — yeni değişmezin kilidi
+/// <c>PhonelessRegistrationTests</c>; buradaki iki test jeton TÜRLERİNİN ayrı kaldığını hâlâ ölçer).
 /// </remarks>
 public class SocialLoginTests : IClassFixture<SocialLoginWebApplicationFactory>
 {
@@ -124,7 +125,7 @@ public class SocialLoginTests : IClassFixture<SocialLoginWebApplicationFactory>
         data.GetProperty("socialToken").GetString().Should().NotBeNullOrWhiteSpace();
 
         data.TryGetProperty("accessToken", out _).Should().BeFalse(
-            "sosyal giriş OTP'yi ATLAMAZ — telefon doğrulanmadan oturum açılmaz");
+            "yeni sosyal kullanıcı önce kayıt olur (kullanıcı adı · mahalle · rızalar) — doğrudan oturum açılmaz");
 
         var prefill = data.GetProperty("prefill");
         prefill.GetProperty("email").GetString().Should().Be("vatandas@ornek.com");
@@ -353,7 +354,8 @@ public class SocialLoginTests : IClassFixture<SocialLoginWebApplicationFactory>
         (await ProfileIdentitiesAsync(access)).Should().ContainSingle()
             .Which.GetProperty("provider").GetString().Should().Be("google");
 
-        // 🔑 SON bağlantı da çözülebilir — telefon çıpa olduğu için kullanıcı kilitlenmez.
+        // 🔑 SON bağlantı da çözülebilir — BU kullanıcının telefonu var (OTP ile girmeye devam eder).
+        // Telefonsuz hesapta son bağ çözülemez (Y18): PhonelessRegistrationTests.
         var unlink = await _client.SendAsync(
             Authorized(HttpMethod.Delete, "/v1/users/me/identities/google", access));
         unlink.StatusCode.Should().Be(HttpStatusCode.OK);

@@ -15,7 +15,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CurrentUser {
 
- String get id; String get phone; String? get username; String? get email; int? get age;/// `user` | `moderator` | `admin` | `super_admin`.
+ String get id;/// Play 🚀 0 / Y18 (KARAR 1): Google/Apple ile açılan hesapta sunucu `null` gönderir.
+/// ⚠️ `required String` kalsaydı telefonsuz ilk kullanıcıda **ayrıştırma patlar** ve
+/// oturum hiç açılamazdı (hata ekranı bile değil — profil okunamaz).
+ String? get phone; String? get username; String? get email; int? get age;/// `user` | `moderator` | `admin` | `super_admin`.
  String get role; String? get primaryNeighborhoodId; String? get primaryNeighborhoodName;/// Göreli URL (`/uploads/...`) — gösterirken `AppImage.url` ile origin eklenir.
  String? get profilePhotoUrl;/// Altı bildirim anahtarı (11.5 — Ayarlar ekranı).
  NotificationPreferences get notificationPreferences;/// Kullanıcı adının **en son** değiştirildiği an (kayıt anı sayılmaz →
@@ -54,7 +57,7 @@ abstract mixin class $CurrentUserCopyWith<$Res>  {
   factory $CurrentUserCopyWith(CurrentUser value, $Res Function(CurrentUser) _then) = _$CurrentUserCopyWithImpl;
 @useResult
 $Res call({
- String id, String phone, String? username, String? email, int? age, String role, String? primaryNeighborhoodId, String? primaryNeighborhoodName, String? profilePhotoUrl, NotificationPreferences notificationPreferences, DateTime? usernameLastChangedAt, DateTime? neighborhoodLastChangedAt, DateTime? createdAt
+ String id, String? phone, String? username, String? email, int? age, String role, String? primaryNeighborhoodId, String? primaryNeighborhoodName, String? profilePhotoUrl, NotificationPreferences notificationPreferences, DateTime? usernameLastChangedAt, DateTime? neighborhoodLastChangedAt, DateTime? createdAt
 });
 
 
@@ -71,11 +74,11 @@ class _$CurrentUserCopyWithImpl<$Res>
 
 /// Create a copy of CurrentUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? phone = null,Object? username = freezed,Object? email = freezed,Object? age = freezed,Object? role = null,Object? primaryNeighborhoodId = freezed,Object? primaryNeighborhoodName = freezed,Object? profilePhotoUrl = freezed,Object? notificationPreferences = null,Object? usernameLastChangedAt = freezed,Object? neighborhoodLastChangedAt = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? phone = freezed,Object? username = freezed,Object? email = freezed,Object? age = freezed,Object? role = null,Object? primaryNeighborhoodId = freezed,Object? primaryNeighborhoodName = freezed,Object? profilePhotoUrl = freezed,Object? notificationPreferences = null,Object? usernameLastChangedAt = freezed,Object? neighborhoodLastChangedAt = freezed,Object? createdAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
 as int?,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -180,7 +183,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CurrentUser() when $default != null:
 return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.role,_that.primaryNeighborhoodId,_that.primaryNeighborhoodName,_that.profilePhotoUrl,_that.notificationPreferences,_that.usernameLastChangedAt,_that.neighborhoodLastChangedAt,_that.createdAt);case _:
@@ -201,7 +204,7 @@ return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _CurrentUser():
 return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.role,_that.primaryNeighborhoodId,_that.primaryNeighborhoodName,_that.profilePhotoUrl,_that.notificationPreferences,_that.usernameLastChangedAt,_that.neighborhoodLastChangedAt,_that.createdAt);case _:
@@ -221,7 +224,7 @@ return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? phone,  String? username,  String? email,  int? age,  String role,  String? primaryNeighborhoodId,  String? primaryNeighborhoodName,  String? profilePhotoUrl,  NotificationPreferences notificationPreferences,  DateTime? usernameLastChangedAt,  DateTime? neighborhoodLastChangedAt,  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _CurrentUser() when $default != null:
 return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.role,_that.primaryNeighborhoodId,_that.primaryNeighborhoodName,_that.profilePhotoUrl,_that.notificationPreferences,_that.usernameLastChangedAt,_that.neighborhoodLastChangedAt,_that.createdAt);case _:
@@ -236,11 +239,14 @@ return $default(_that.id,_that.phone,_that.username,_that.email,_that.age,_that.
 @JsonSerializable()
 
 class _CurrentUser extends CurrentUser {
-  const _CurrentUser({required this.id, required this.phone, this.username, this.email, this.age, this.role = 'user', this.primaryNeighborhoodId, this.primaryNeighborhoodName, this.profilePhotoUrl, this.notificationPreferences = const NotificationPreferences(), this.usernameLastChangedAt, this.neighborhoodLastChangedAt, this.createdAt}): super._();
+  const _CurrentUser({required this.id, this.phone, this.username, this.email, this.age, this.role = 'user', this.primaryNeighborhoodId, this.primaryNeighborhoodName, this.profilePhotoUrl, this.notificationPreferences = const NotificationPreferences(), this.usernameLastChangedAt, this.neighborhoodLastChangedAt, this.createdAt}): super._();
   factory _CurrentUser.fromJson(Map<String, dynamic> json) => _$CurrentUserFromJson(json);
 
 @override final  String id;
-@override final  String phone;
+/// Play 🚀 0 / Y18 (KARAR 1): Google/Apple ile açılan hesapta sunucu `null` gönderir.
+/// ⚠️ `required String` kalsaydı telefonsuz ilk kullanıcıda **ayrıştırma patlar** ve
+/// oturum hiç açılamazdı (hata ekranı bile değil — profil okunamaz).
+@override final  String? phone;
 @override final  String? username;
 @override final  String? email;
 @override final  int? age;
@@ -292,7 +298,7 @@ abstract mixin class _$CurrentUserCopyWith<$Res> implements $CurrentUserCopyWith
   factory _$CurrentUserCopyWith(_CurrentUser value, $Res Function(_CurrentUser) _then) = __$CurrentUserCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String phone, String? username, String? email, int? age, String role, String? primaryNeighborhoodId, String? primaryNeighborhoodName, String? profilePhotoUrl, NotificationPreferences notificationPreferences, DateTime? usernameLastChangedAt, DateTime? neighborhoodLastChangedAt, DateTime? createdAt
+ String id, String? phone, String? username, String? email, int? age, String role, String? primaryNeighborhoodId, String? primaryNeighborhoodName, String? profilePhotoUrl, NotificationPreferences notificationPreferences, DateTime? usernameLastChangedAt, DateTime? neighborhoodLastChangedAt, DateTime? createdAt
 });
 
 
@@ -309,11 +315,11 @@ class __$CurrentUserCopyWithImpl<$Res>
 
 /// Create a copy of CurrentUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? phone = null,Object? username = freezed,Object? email = freezed,Object? age = freezed,Object? role = null,Object? primaryNeighborhoodId = freezed,Object? primaryNeighborhoodName = freezed,Object? profilePhotoUrl = freezed,Object? notificationPreferences = null,Object? usernameLastChangedAt = freezed,Object? neighborhoodLastChangedAt = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? phone = freezed,Object? username = freezed,Object? email = freezed,Object? age = freezed,Object? role = null,Object? primaryNeighborhoodId = freezed,Object? primaryNeighborhoodName = freezed,Object? profilePhotoUrl = freezed,Object? notificationPreferences = null,Object? usernameLastChangedAt = freezed,Object? neighborhoodLastChangedAt = freezed,Object? createdAt = freezed,}) {
   return _then(_CurrentUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,age: freezed == age ? _self.age : age // ignore: cast_nullable_to_non_nullable
 as int?,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable

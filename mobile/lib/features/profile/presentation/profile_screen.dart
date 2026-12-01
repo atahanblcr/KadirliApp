@@ -72,12 +72,15 @@ class ProfileScreen extends ConsumerWidget {
             style: theme.textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
-          AppSpacing.gapXs,
-          Text(
-            AppPhone.display(user.phone),
-            style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
-            textAlign: TextAlign.center,
-          ),
+          // Y18: telefonsuz hesapta e-posta gösterilir; ikisi de yoksa satır hiç çizilmez.
+          if (user.contactLine != null) ...[
+            AppSpacing.gapXs,
+            Text(
+              user.contactLine!,
+              style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+              textAlign: TextAlign.center,
+            ),
+          ],
           if (user.primaryNeighborhoodName != null) ...[
             AppSpacing.gapXs,
             // Ad olduğu gibi yazılır: liste "Yenimahalle" gibi adlar ve

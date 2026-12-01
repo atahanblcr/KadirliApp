@@ -12,10 +12,15 @@ using Xunit;
 namespace KadirliApp.Tests.Unit.Infrastructure;
 
 /// <summary>
-/// Faz 12.7 — <b>§7 madde 70'in kilidi.</b> Sosyal kayıt taşıyıcısı ile telefonlu kayıt
-/// taşıyıcısı <b>birbirinin yerine geçemez</b>.
+/// Faz 12.7 — Sosyal kayıt taşıyıcısı ile telefonlu kayıt taşıyıcısı <b>birbirinin yerine geçemez</b>.
 /// </summary>
 /// <remarks>
+/// ⚠️ <b>Y18 (1 Ara 2026) güncellemesi:</b> §7 madde 70 tersine döndü — sosyal jeton artık kaydı
+/// <b>tek başına</b> tamamlıyor (telefonsuz hesap). Bu dosyanın kilidi yine de GEÇERLİ ve gerekçesi
+/// değişti: sosyal türde bir jeton telefonlu jetonun yerine geçebilseydi, jetona yazılmış (doğrulanmamış)
+/// bir telefon numarası hesaba <b>doğrulanmış gibi</b> bağlanırdı — başkasının numarasını sahiplenip o
+/// kişinin telefonla kaydını engellemek mümkün olurdu (telefon girişi açıldığı gün). Aşağıdaki eski
+/// gerekçe 12.7'nin tarihî kaydıdır.
 /// 🔴 <b>Neden bu ayrım hayati:</b> sosyal jeton telefon taşımıyor. İki jeton türü
 /// karışabilseydi (yani sosyal jeton <c>ValidateTempToken</c>'dan geçebilseydi) sosyal giriş
 /// <b>OTP'yi atlar</b> hâle gelirdi: Google hesabı olan herkes telefonunu hiç doğrulatmadan
@@ -119,7 +124,7 @@ public class JwtProviderSocialTokenTests
 
         Build().ValidateTempToken(forged).Should().BeNull(
             "ayrımı yapan şey telefonun YOKLUĞU değil, token_type kontrolüdür; " +
-            "silinirse sosyal giriş OTP'yi atlar (§7 madde 70)");
+            "silinirse sosyal jetondaki doğrulanmamış bir telefon hesaba doğrulanmış gibi bağlanır");
     }
 
     /// <summary>

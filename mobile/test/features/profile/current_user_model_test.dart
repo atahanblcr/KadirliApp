@@ -133,4 +133,32 @@ void main() {
       );
     });
   });
+
+  // Play 🚀 0 / Y18 (KARAR 1): Google ile açılan hesabın telefonu YOK.
+  group('telefonsuz hesap (Y18)', () {
+    test('phone null gelirse ayrıştırma patlamaz', () {
+      final body = profileBody()..['phone'] = null;
+      final user = CurrentUser.fromJson(body);
+      expect(user.phone, isNull);
+    });
+
+    test('phone anahtarı hiç yoksa da ayrıştırılır', () {
+      final body = profileBody()..remove('phone');
+      expect(CurrentUser.fromJson(body).phone, isNull);
+    });
+
+    test('iletişim satırı: telefon → e-posta → hiç', () {
+      final withPhone = CurrentUser.fromJson(profileBody());
+      expect(withPhone.contactLine, isNotNull);
+      expect(withPhone.contactLine, isNot(contains('@')));
+
+      final emailOnly = CurrentUser.fromJson(
+        profileBody()..['phone'] = null..['email'] = 'vatandas@ornek.com',
+      );
+      expect(emailOnly.contactLine, 'vatandas@ornek.com');
+
+      final neither = CurrentUser.fromJson(profileBody()..['phone'] = null..['email'] = null);
+      expect(neither.contactLine, isNull, reason: 'boş satır ya da "—" çizilmez');
+    });
+  });
 }

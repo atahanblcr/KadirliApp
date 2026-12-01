@@ -8,7 +8,7 @@ part of 'current_user.dart';
 
 _CurrentUser _$CurrentUserFromJson(Map<String, dynamic> json) => _CurrentUser(
   id: json['id'] as String,
-  phone: json['phone'] as String,
+  phone: json['phone'] as String?,
   username: json['username'] as String?,
   email: json['email'] as String?,
   age: (json['age'] as num?)?.toInt(),

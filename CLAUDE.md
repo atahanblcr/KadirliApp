@@ -346,7 +346,17 @@ jeton yenilemede 429/5xx oturumu **düşürmez** · **Y10** zorunlu güncelleme 
 (`GET /v1/app/version` **anonim**, istemci **fail-open**, `lib/core/update/`) · **Y15** · **Y16**.
 Bozma turu **13/13 kırmızı**. ⚠️ `MinSupportedBuild`'i yükseltmeden önce o build mağazada **yayında** olmalı.
 
-**1360 backend + 922 mobil test, 90 görünmez sözleşme.**
+**✅ PLAY GÜN 2 (Y21 · Y12 · Y18) bitti (1 Ara 2026, üçüncü oturum).** **Y21** vatandaşın vefat
+gönderimi kalktı (`POST /v1/deaths` → 405; mobilde `/vefat-bildir` yok) · **Y12** auth hız sınırı üç kovada
+(`auth` · `auth-signup` · `auth-session`, aksiyon düzeyinde, yansımayla kilitli) · **Y18 telefonsuz kayıt:**
+`Auth:Phone:Enabled` (üretimde **false**) kapalıyken telefon yolu **fail-closed** (`PHONE_LOGIN_DISABLED`,
+kayıt arka kapısı dahil), sosyal kayıt `users.phone = NULL` ile tamamlanıyor, guard'ın SMS engeli yalnız
+telefon açıkken → 🔑 **API artık `Production`'da AÇILABİLİYOR** (telefon kapalı + Google açık + client id).
+§7 madde 70 **bilerek tersine döndü**. 🐛 Plan dışı: telefonsuz hesabın **son giriş yolu çözülebiliyordu**
+(kalıcı kilit — 12.7'nin "telefon çıpa" gerekçesi çökmüştü) → 409; panelde telefonsuz kullanıcı
+düzenlenemiyordu / ikincisi benzersiz indekste patlardı → boş = NULL.
+
+**1376 backend + 924 mobil test, 90 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -354,20 +364,18 @@ maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔑 **Aynı 
 **KARAR 1** — SMS'li giriş **kapanıyor**, vatandaş girişi **Google ile** (iOS'ta + Apple; 12.7'nin
 *"telefon çıpa"* kararı bilerek geri alındı, §7 madde 70 tersine döner; backend OTP'si **silinmez,
 bayrakla kapanır**) · **KARAR 2** — vefat ilanını **yalnız yönetim** yayınlar, vatandaşın
-`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y10 · Y11 kapandı): **Y1** `kadirli.app` alan adı **kayıtlı değil** ·
-**Y3** yığında push bağlı değil · **Y4** vekil ağı · **Y6** gerçek mahalle listesi · **Y18–Y20**
-Google ile giriş (telefonsuz kayıt · mobil · OAuth + **üç SHA-1**) · yedek + TLS; 🟠 **Y21** vefat.
+`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y10 · Y11 · Y12 · Y18 · Y21 kapandı): **Y1** `kadirli.app` alan adı **kayıtlı değil** ·
+**Y3** yığında push bağlı değil · **Y4** vekil ağı · **Y6** gerçek mahalle listesi · **Y19–Y20**
+Google ile giriş (mobil · OAuth + **üç SHA-1**) · yedek + TLS.
 Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar bekliyor.
 
 **⏭️ Sırada (Play hedefinden sonra — 12.8'in Google ayağı artık Play hedefinin içinde, Y19):** 12.8 sosyal
 giriş mobil (🔴 Apple aboneliği bekliyor, **Google ayağı bugün yazılabilir**) · **12.18 adayı**
 kategori bazlı bildirim aboneliği (⚠️ ikinci bir dispatcher **yazılmaz**, var olan tek sahip
 genişletilir).
-🔴 **YAYININ TEK GERÇEK BLOKAJI (12.21'de ölçüldü):** gerçeklenmiş SMS sağlayıcısı yok →
-API `Production`'da açılamıyor. Kod + sağlayıcı anlaşması gerekiyor; **panel bu blokajın
-dışında** (kullanıcı adı/parola ile `Production`'da açılıyor). ⏸️ **1 Ara 2026 — KARAR 1:**
-vatandaş girişi Google'a geçiyor; bu blokaj SMS sağlayıcısıyla değil **Y18'in kapı değişikliğiyle**
-kalkacak (SMS satırı `Progress.md` panosunun D bölümüne taşındı).
+✅ **12.21'in "yayının tek gerçek blokajı" (SMS sağlayıcısı yok → API `Production`'da açılmıyor)
+Y18 ile KALKTI (1 Ara 2026):** telefon girişi kapalıyken SMS engeli devre dışı; açılış için
+`Auth__Social__Enabled=true` + `Auth__Social__Google__ClientIds__0` yeter. SMS satırı pano D'de.
 🆕 **12.20'nin açtığı tek karar maddesi:** `/Home/Privacy` silindi ve panelde artık **hiç**
 gizlilik metni adresi yok — mağazalar yayında **herkese açık bir URL istiyor**, metin bugün
 yalnız mobil uygulamanın içinde okunabiliyor. Altyapı hazır (anonim
@@ -487,8 +495,8 @@ cd mobile && flutter pub get && flutter run   # mobil (Android emülatörü / iO
 cp .env.prod.example .env                                  # doldurun; .env git'e GİRMEZ
 docker compose -f docker-compose.prod.yml up -d --build     # panel :8081, api :8080
 ```
-🔴 **API bugün `Production`'da AÇILMAZ** ve bu doğrudur: gerçeklenmiş SMS sağlayıcısı yok
-(bkz. yukarıdaki blokaj). Panel açılır.
+API `Production`'da yalnız **bir giriş yolu açıksa** açılır (Y18): KARAR 1 bileşimi `AUTH_PHONE_ENABLED=false`
++ `AUTH_SOCIAL_ENABLED=true` + `GOOGLE_WEB_CLIENT_ID` (`.env.prod.example`). İkisi de kapalıysa guard durdurur.
 
 Mobil base URL: Android emülatörü `10.0.2.2:5005`, iOS simülatörü `localhost:5005`,
 gerçek cihaz `--dart-define=API_BASE_URL=http://<LAN-IP>:5005`.
@@ -558,7 +566,9 @@ ile — gerçeği paylaşılan panel veritabanına yazardı) +
 `ModerationSingleOwnerTests`'in 12.19c ayağı + `Integration/Architecture/CommentReferenceTests.cs`,
 **68–70** → `Unit/Infrastructure/SocialTokenVerifierTests.cs` +
 `Unit/Infrastructure/JwtProviderSocialTokenTests.cs` +
-`Unit/Application/Auth/SocialProvidersTests.cs` + `Integration/Auth/SocialLoginTests.cs`,
+`Unit/Application/Auth/SocialProvidersTests.cs` + `Integration/Auth/SocialLoginTests.cs` —
+⚠️ **70 Y18'de tersine döndü** → yeni kilidi `Integration/Auth/PhonelessRegistrationTests.cs` (iki yönlü) +
+`Unit/Api/ProductionReadinessGuardTests.cs` + `mobile/test/features/profile/current_user_model_test.dart`,
 **81** → `Integration/Panel/PanelAuthenticationTests.cs` (**üç ayaklı**: `FallbackPolicy`'nin
 varlığı **çalışan uygulamanın servislerinden** okunur · muafiyet **aksiyon** granülaritesinde ·
 iskele adresleri **oturumlu** istemciyle 404 doğrulanır — anonim yanıt "silindi" ile

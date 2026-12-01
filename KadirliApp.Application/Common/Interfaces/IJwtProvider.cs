@@ -12,7 +12,8 @@ public interface IJwtProvider
     /// user_id/role/phone claim'li access token (AccessSecret) + jti claim'li refresh token
     /// (RefreshSecret) çifti üretir.
     /// </summary>
-    AuthTokens GenerateTokens(Guid userId, string role, string phone);
+    /// <remarks>Y18: <paramref name="phone"/> boş olabilir (sosyal hesap) — o zaman <c>phone</c> claim'i hiç yazılmaz.</remarks>
+    AuthTokens GenerateTokens(Guid userId, string role, string? phone);
 
     /// <summary>
     /// Kayıt akışı (masterclass 12.3): verify-otp'de kullanıcı yoksa dönen kısa ömürlü

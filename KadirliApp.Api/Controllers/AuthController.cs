@@ -64,9 +64,9 @@ public class AuthController : ControllerBase
     /// <b>birebir aynı</b>: ya oturum, ya kayıt taşıyıcısı.
     /// </summary>
     /// <remarks>
-    /// 🔴 <c>IsNewUser=true</c> dalı <b>telefon taşımaz</b>: istemci normal OTP akışını
-    /// tamamlar ve <c>register</c>'a <b>iki jetonu birden</b> verir. Sosyal giriş OTP'yi
-    /// atlamaz (§7 madde 70).
+    /// 🔴 <c>IsNewUser=true</c> dalı <b>telefon taşımaz</b>. Y18'den (KARAR 1, 1 Ara 2026) beri istemci
+    /// <c>register</c>'a <b>yalnız</b> sosyal jetonu verir ve hesap telefonsuz açılır (§7 madde 70 tersine
+    /// döndü); telefon jetonu yalnız <c>Auth:Phone:Enabled</c> açıkken kabul edilir.
     /// </remarks>
     [HttpPost("social")]
     [EnableRateLimiting("auth-signup")]

@@ -100,6 +100,22 @@ public static class SocialIdentityLinker
 
         if (link is null) return false;
 
+        // 🔴 Play 🚀 0 / Y18 — SON GİRİŞ YOLU ÇÖZÜLEMEZ. 12.7'de son bağ serbestçe çözülebiliyordu,
+        // çünkü "telefon çıpaydı": kullanıcı OTP ile girmeye devam ederdi. KARAR 1 ile hesap telefonsuz
+        // açılabiliyor; böyle bir hesabın son Google bağını çözmek onu KALICI olarak kilitlerdi — giriş
+        // yolu kalmaz, hesap silinemez (silme oturum ister), destekten başka çıkış olmaz ve bunu hiçbir
+        // ekran söylemezdi. Kapı tek sahipte: hem kullanıcının kendi ucu hem paneldeki "Kaldır" buradan geçer.
+        var userHasPhone = await uow.Repository<User>().Query().IgnoreQueryFilters()
+            .AnyAsync(u => u.Id == userId && u.Phone != null, ct);
+        if (!userHasPhone)
+        {
+            var otherLinks = await repo.Query().CountAsync(x => x.UserId == userId && x.Id != link.Id, ct);
+            if (otherLinks == 0)
+                throw new ConflictException(
+                    "Bu, hesaba giriş yapmanın tek yolu; kaldırılırsa hesaba bir daha girilemez. " +
+                    "Önce başka bir giriş yöntemi bağlayın.");
+        }
+
         repo.Remove(link);
         return true;
     }

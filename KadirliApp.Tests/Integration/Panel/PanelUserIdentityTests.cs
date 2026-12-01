@@ -184,8 +184,8 @@ public class PanelUserIdentityTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// 🔑 Kaldırma kullanıcıyı hesabından **kilitlemez** — telefon çıpa olarak duruyor.
-    /// Telefonsuz bir kimlik modelinde bu düğme bir tuzak olurdu (§7 madde 70).
+    /// 🔑 Kaldırma kullanıcıyı hesabından **kilitlemez** — BU kullanıcının telefonu var.
+    /// Telefonsuz hesapta (Y18) son bağın kaldırılması `SocialIdentityLinker.UnlinkAsync`'te reddedilir.
     /// </summary>
     [Fact]
     public async Task RemovingTheLastIdentity_DoesNotDisableTheAccount()
@@ -208,7 +208,7 @@ public class PanelUserIdentityTests : IAsyncLifetime
 
         citizen.Should().NotBeNull();
         citizen!.IsActive.Should().BeTrue();
-        citizen.Phone.Should().NotBeNullOrWhiteSpace("telefon çıpadır; kullanıcı OTP ile girmeye devam eder");
+        citizen.Phone.Should().NotBeNullOrWhiteSpace("bu kullanıcının telefonu var; OTP ile girmeye devam eder");
     }
 
     // ─────────────────────────── yardımcılar ───────────────────────────

@@ -50,8 +50,15 @@ public static class ProductionReadinessGuard
 
         var blockers = new List<string>();
 
+        // 🔴 Play 🚀 0 / Y18 (KARAR 1, 1 Ara 2026) — telefon girişi BAYRAKLA kapanabiliyor. 1) ve 2)
+        // yalnız telefon girişi AÇIKKEN anlamlı: kapalıyken OTP hiç üretilmez, SMS hiç gönderilmez.
+        // 12.21b'de ölçülen kilitlenme (API Production'da HİÇBİR değerle açılmıyordu) böyle kalkar —
+        // SMS sağlayıcısı yazmadan, sağlayıcı kapısını gevşetmeden.
+        var phoneLoginEnabled = cfg.GetValue("Auth:Phone:Enabled", false);
+        var socialLoginEnabled = cfg.GetValue("Auth:Social:Enabled", false);
+
         // 1) OTP'nin yanıtta dönmesi — en tehlikelisi. Kimlik doğrulama tamamen çöker.
-        if (cfg.GetValue("Otp:DevMode", false))
+        if (phoneLoginEnabled && cfg.GetValue("Otp:DevMode", false))
         {
             blockers.Add(
                 "Otp:DevMode=true → POST /v1/auth/login OTP kodunu YANITTA döndürür. " +
@@ -67,7 +74,7 @@ public static class ProductionReadinessGuard
         // Eski mesaj bunu söylemediği için operatör "Netgsm" yazıp tamamen ilgisiz görünen
         // ikinci bir hataya düşüyordu. Blokaj gerçek ve doğru; eksik olan DÜRÜSTLÜKTÜ.
         var smsProvider = cfg["Sms:Provider"] ?? SmsProviders.Dev;
-        if (string.Equals(smsProvider, SmsProviders.Dev, StringComparison.OrdinalIgnoreCase))
+        if (phoneLoginEnabled && string.Equals(smsProvider, SmsProviders.Dev, StringComparison.OrdinalIgnoreCase))
         {
             blockers.Add(
                 $"Sms:Provider={SmsProviders.Dev} → OTP kodu SMS ile gönderilmez, yalnız log'a yazılır. " +
@@ -178,6 +185,18 @@ public static class ProductionReadinessGuard
                     "Mobilde sosyal giriş butonu çizilir, basan herkes 'kullanılamıyor' hatası " +
                     "alır. Client id'leri ortam değişkeniyle verin ya da bayrağı kapatın.");
             }
+        }
+
+        // 10) Y18 — iki giriş yolu da kapalıysa KİMSE giremez. 🔑 12.21b'nin dersi: iki kapı ayrı ayrı
+        // doğru olup birlikte geçilemez olabilir. Telefon bayrağı varsayılan olarak kapalı (KARAR 1) ve
+        // sosyal bayrak da varsayılan kapalı → bu satır olmasaydı yeni bir kurulum Production'da
+        // SORUNSUZ açılır, uçlar 200 döner ve hiçbir vatandaş hesap açamazdı — hata yok, log yok.
+        if (!phoneLoginEnabled && !socialLoginEnabled)
+        {
+            blockers.Add(
+                "Auth:Phone:Enabled=false ve Auth:Social:Enabled=false → HİÇBİR giriş yolu açık değil; " +
+                "uygulama açılır ama kimse hesap açamaz ya da giriş yapamaz. Vatandaş girişi Google ile " +
+                "(KARAR 1): Auth__Social__Enabled=true + Auth__Social__Google__ClientIds__0=<web client id>.");
         }
 
         if (blockers.Count > 0)

@@ -12,7 +12,8 @@ public record GetUsersQuery(string? Search = null, bool? IsBanned = null, int Pa
 public class UserListItemDto
 {
     public Guid Id { get; set; }
-    public string Phone { get; set; } = default!;
+    /// <summary>Y18: sosyal hesapta boş.</summary>
+    public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? Username { get; set; }
     public string Role { get; set; } = default!;
@@ -43,7 +44,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, PagedResult<U
         {
             var s = request.Search.ToLower();
             query = query.Where(u =>
-                u.Phone.Contains(s) ||
+                (u.Phone != null && u.Phone.Contains(s)) ||
                 (u.Username != null && u.Username.ToLower().Contains(s)) ||
                 (u.Email != null && u.Email.ToLower().Contains(s)));
         }

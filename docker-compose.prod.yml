@@ -95,7 +95,13 @@ services:
       Jwt__AccessSecret: ${JWT_ACCESS_SECRET}
       Jwt__RefreshSecret: ${JWT_REFRESH_SECRET}
       Otp__DevMode: "false"
-      Sms__Provider: ${SMS_PROVIDER}
+      Sms__Provider: ${SMS_PROVIDER:-Dev}
+      # ── Giriş yolları (Play 🚀 0 / Y18 · Y20 — KARAR 1: vatandaş girişi Google ile) ──
+      # İkisi de kapalıysa guard AÇILIŞI DURDURUR ("kimse giremez"). Telefon açılırsa
+      # gerçek bir SMS sağlayıcısı + Otp__DevMode=false şart.
+      Auth__Phone__Enabled: ${AUTH_PHONE_ENABLED:-false}
+      Auth__Social__Enabled: ${AUTH_SOCIAL_ENABLED:-true}
+      Auth__Social__Google__ClientIds__0: ${GOOGLE_WEB_CLIENT_ID}
       Hangfire__Dashboard__Username: ${HANGFIRE_USER}
       Hangfire__Dashboard__Password: ${HANGFIRE_PASSWORD}
       Email__Provider: ${EMAIL_PROVIDER}

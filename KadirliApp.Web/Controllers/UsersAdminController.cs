@@ -86,7 +86,7 @@ public class UsersAdminController : Controller
 
         var dto = new UpdateUserDto
         {
-            Phone = user.Phone,
+            Phone = user.Phone ?? string.Empty, // Y18: sosyal hesapta boş — form boş alanla açılır
             Email = user.Email,
             Username = user.Username,
             Role = (int)user.Role,

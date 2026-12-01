@@ -27,7 +27,7 @@ public sealed record SocialLoginResult
 
     // Yeni kullanıcı dalı
     /// <summary>
-    /// Sosyal kayıt taşıyıcısı. <b>Telefon TAŞIMAZ</b> — kayıt yine OTP'den geçer (§7 madde 70).
+    /// Sosyal kayıt taşıyıcısı. <b>Telefon TAŞIMAZ</b>; Y18'den beri kaydı <b>tek başına</b> tamamlar (§7 madde 70 tersine döndü).
     /// </summary>
     public string? SocialToken { get; private init; }
 

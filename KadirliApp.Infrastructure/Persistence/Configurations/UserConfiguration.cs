@@ -12,7 +12,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
         
-        b.Property(x => x.Phone).HasMaxLength(15).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(15); // Y18: boş olabilir (sosyal hesap)
         b.HasIndex(x => x.Phone).IsUnique();
         
         b.Property(x => x.Email).HasMaxLength(100);

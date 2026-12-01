@@ -152,7 +152,10 @@ class _AdFormScreenState extends ConsumerState<AdFormScreen>
     final user = ref.read(currentUserProvider);
     if (user == null) return;
     _sellerName.text = user.displayName;
-    _phone.text = AppPhone.formatNational(user.phone);
+    // Y18: telefonsuz (Google ile açılmış) hesapta alan boş kalır; kullanıcı elle girer
+    // (biçim doğrulaması zaten var). İlan iletişim telefonu hesap kimliğinden bağımsızdır.
+    final phone = user.phone;
+    if (phone != null) _phone.text = AppPhone.formatNational(phone);
     _dirty = false;
   }
 

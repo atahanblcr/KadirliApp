@@ -1,5 +1,30 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: PLAY GÜN 2 — Y21 · Y12 · Y18 (1 Aralık 2026, üçüncü oturum)
+>
+> **İstek:** "daha hakkımız var — öncelik sırasıyla bir oturuma sığacak kadar daha geliştir, planla, yap,
+> dokümanları güncelle, commit + push". Plan onaylandı: Y21 → Y12 → Y18 (küçükten büyüğe; Y19 bilerek
+> alınmadı — canlı doğrulaması Y20'yi, yani kullanıcının açacağı OAuth istemcilerini bekliyor).
+>
+> - **Y21** (KARAR 2): `POST /v1/deaths` silindi; mobilde form/rota/FAB yok. Approve/Reject **bilerek** kaldı
+>   (eski `pending` kayıtlar). Commit `dd44f79` (Y12 ile birlikte).
+> - **Y12**: auth uçları üç kovada, politika aksiyon düzeyinde (yansımayla kilitli). 🐛 yeni test paylaşılan
+>   fabrikada komşu testin kovasını dolduruyordu → kendi fabrikası.
+> - **Y18** (KARAR 1): telefon girişi bayrağı (üretimde kapalı, fail-closed — kayıt arka kapısı dahil),
+>   telefonsuz sosyal kayıt, `users.phone` nullable (migration SQL okundu), guard'ın SMS engeli koşullu +
+>   "hiç giriş yolu yok" engelleyicisi → 🔑 **API artık Production'da açılabiliyor.** §7 madde 70 tersine döndü.
+>   Mobilde yalnız ön adım: `CurrentUser.phone` nullable + `contactLine`.
+>
+> 🐛 **Plan dışı, gerçek:** (1) telefonsuz hesabın son Google bağı çözülebiliyordu → **kalıcı kilit** (12.7'nin
+> "telefon çıpa" gerekçesi çökmüştü; eski test yorumunu okurken bulundu) → tek sahipte 409. (2) Panelde
+> telefonsuz kullanıcı formu kaydedilemezdi (MVC'nin örtük `[Required]`'ı), kaydedilse `""` ikinci kullanıcıda
+> benzersiz indeksi patlatırdı → boş = NULL.
+> 🧪 Bozma turu: Y21+Y12 **3/3**, Y18 **5/5** kırmızı.
+>
+> **Sıradaki:** **Y19** mobil Google girişi (+ Y20 SHA-1'leri) · Y3 FCM · Y4 vekil ağı · TLS · yedek · Y6 içerik.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: PLAY GÜN 1 — 12.24a + B5 + Y2 + Y10 + Y11 + Y15 + Y16 (1 Aralık 2026, ikinci oturum)
 >
 > **İstek:** projeyi ayağa kaldır, `ARCHITECTURE.md` + `CODE_REVIEW_CHECKLIST.md` + `Memory_Bank/`'i oku,

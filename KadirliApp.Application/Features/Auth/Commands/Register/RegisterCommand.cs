@@ -42,7 +42,7 @@ namespace KadirliApp.Application.Features.Auth.Commands.Register;
 /// <param name="IpAddress">⚠️ Sunucuda doldurulur (controller) — rıza kaydının bağlamı.</param>
 /// <param name="UserAgent">⚠️ Sunucuda doldurulur (controller) — rıza kaydının bağlamı.</param>
 public record RegisterCommand(
-    string TempToken,
+    string? TempToken,
     string Username,
     Guid PrimaryNeighborhoodId,
     int? Age,

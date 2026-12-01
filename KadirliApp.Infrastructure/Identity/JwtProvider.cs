@@ -40,21 +40,23 @@ public sealed class JwtProvider : IJwtProvider
         var accessLifetime = TimeSpan.FromDays(_configuration.GetValue("Jwt:AccessExpiresDays", 1d));
         var refreshLifetime = TimeSpan.FromDays(_configuration.GetValue("Jwt:RefreshExpiresDays", 90d));
 
-        var accessClaims = new[]
+        // Y18: telefonsuz (sosyal) hesapta `phone` claim'i HİÇ yazılmaz — boş dizgi yazmak, okuyan bir
+        // tarafın "telefonu var" sanmasına yol açardı. Bugün hiçbir kod bu claim'i erişim jetonundan okumuyor.
+        var accessClaims = new List<Claim>
         {
-            new Claim("user_id", userId.ToString()),
-            new Claim(ClaimTypes.Role, role),
-            new Claim("phone", phone)
+            new("user_id", userId.ToString()),
+            new(ClaimTypes.Role, role)
         };
+        if (!string.IsNullOrEmpty(phone)) accessClaims.Add(new Claim("phone", phone));
         var access = BuildToken(accessClaims, AccessSecret, accessLifetime);
 
-        var refreshClaims = new[]
+        var refreshClaims = new List<Claim>
         {
-            new Claim("user_id", userId.ToString()),
-            new Claim("phone", phone),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim("token_type", RefreshTokenType)
+            new("user_id", userId.ToString()),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new("token_type", RefreshTokenType)
         };
+        if (!string.IsNullOrEmpty(phone)) refreshClaims.Add(new Claim("phone", phone));
         var refresh = BuildToken(refreshClaims, RefreshSecret, refreshLifetime);
 
         return new AuthTokens(access, refresh, (int)accessLifetime.TotalSeconds);

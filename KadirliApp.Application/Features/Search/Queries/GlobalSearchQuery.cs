@@ -125,8 +125,9 @@ public class GlobalSearchQueryHandler : IRequestHandler<GlobalSearchQuery, Globa
                 "users", needle, ct,
                 // Yöneticinin elinde genelde ya kullanıcı adı ya telefon olur; ikisi de aransın.
                 match: (q, p) => q.Where(x => (x.Username != null && x.Username.ToLower().Contains(p)) ||
-                                              x.Phone.ToLower().Contains(p)),
-                project: x => new GlobalSearchHit("users", x.Id, x.Username ?? x.Phone, x.Phone, null, x.CreatedAt)));
+                                              (x.Phone != null && x.Phone.ToLower().Contains(p))),
+                // Y18: sosyal hesabın telefonu yok → başlık e-postaya, o da yoksa kimliğe düşer.
+                project: x => new GlobalSearchHit("users", x.Id, x.Username ?? x.Phone ?? x.Email ?? x.Id.ToString(), x.Phone ?? x.Email, null, x.CreatedAt)));
 
         return new GlobalSearchResult(term, groups.Where(g => g.TotalCount > 0).ToList());
     }

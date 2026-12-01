@@ -33,7 +33,7 @@ public class GetStaffQueryHandler : IRequestHandler<GetStaffQuery, PagedResult<S
         {
             var s = request.Search.ToLower();
             query = query.Where(u =>
-                u.Phone.Contains(s) ||
+                (u.Phone != null && u.Phone.Contains(s)) ||
                 (u.Username != null && u.Username.ToLower().Contains(s)) ||
                 (u.Email != null && u.Email.ToLower().Contains(s)));
         }
@@ -65,7 +65,7 @@ public static class StaffMapper
     public static StaffDto ToDto(User u) => new()
     {
         Id = u.Id,
-        Phone = u.Phone,
+        Phone = u.Phone ?? string.Empty, // personel telefonla açılır; Y18 öncesi her satırda dolu
         Email = u.Email,
         Username = u.Username,
         Role = u.Role.ToRoleString(),

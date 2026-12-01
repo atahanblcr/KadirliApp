@@ -172,7 +172,7 @@ public class AccountController : Controller
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Username ?? user.Phone),
+            new Claim(ClaimTypes.Name, user.Username ?? user.Phone ?? user.Id.ToString()),
             new Claim(ClaimTypes.Role, user.Role.ToRoleString())
         };
 

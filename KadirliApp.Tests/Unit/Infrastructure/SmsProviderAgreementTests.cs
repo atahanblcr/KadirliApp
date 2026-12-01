@@ -147,6 +147,7 @@ public class SmsProviderAgreementTests
     private static string ProductionBlockerMessageFor(string smsProvider)
     {
         var cfg = Config(
+            ("Auth:Phone:Enabled", "true"), // Y18: SMS engeli yalnız telefon girişi açıkken
             ("Otp:DevMode", "false"),
             ("Sms:Provider", smsProvider),
             ("Jwt:AccessSecret", "uretimde_ortam_degiskeninden_gelen_uzun_bir_sir_degeri"),

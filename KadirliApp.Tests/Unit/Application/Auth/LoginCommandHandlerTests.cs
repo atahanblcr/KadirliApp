@@ -17,7 +17,7 @@ public class LoginCommandHandlerTests
         var expected = new OtpRequestResult(300, 60, DevOtp: null);
         _otpServiceMock.Setup(s => s.RequestAsync("+905001234567", It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected);
-        var handler = new LoginCommandHandler(_otpServiceMock.Object);
+        var handler = new LoginCommandHandler(_otpServiceMock.Object, new KadirliApp.Application.Features.Auth.PhoneLoginSettings { Enabled = true });
 
         // Act
         var result = await handler.Handle(new LoginCommand(" +905001234567 "), CancellationToken.None);
@@ -30,7 +30,7 @@ public class LoginCommandHandlerTests
     [Fact]
     public async Task Handle_WithEmptyPhone_ShouldThrowArgumentException()
     {
-        var handler = new LoginCommandHandler(_otpServiceMock.Object);
+        var handler = new LoginCommandHandler(_otpServiceMock.Object, new KadirliApp.Application.Features.Auth.PhoneLoginSettings { Enabled = true });
 
         Func<Task> act = () => handler.Handle(new LoginCommand("  "), CancellationToken.None);
 

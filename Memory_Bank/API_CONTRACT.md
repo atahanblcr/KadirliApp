@@ -94,6 +94,7 @@
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Girdi doğrulaması başarısız (FluentValidation + handler kuralları). En yaygın hata. |
 | 400 | `INVALID_OTP` | OTP yanlış/süresi geçmiş/deneme aşıldı. |
+| 400 | `PHONE_LOGIN_DISABLED` | *(Y18, 1 Ara 2026)* Telefonla giriş kapalı (`Auth:Phone:Enabled=false`) — `login`/`verify-otp`/telefon jetonlu `register`. İstemci Google ile girişe yönlendirmeli. |
 | 400 | `INVALID_PASSWORD` | Mevcut şifre yanlış (şifre değiştirme). |
 | 400 | `INVALID_ROLE` | Geçersiz rol ataması (panel/staff). |
 | 400 | `USERNAME_CHANGE_LIMIT` | Kullanıcı adı 30 günde bir değişebilir; ihlal. |
@@ -113,7 +114,11 @@
 
 ## 4. Kimlik Doğrulama Akışı
 
-Telefon + OTP tabanlı. Üç token türü: **access** (kısa ömür, `Authorization` header'ında), **refresh** (uzun ömür, yenileme için), **temp** (yalnız yeni kullanıcı kaydı için, 30 dk).
+> 🔴 **1 Ara 2026 — KARAR 1 / Y18:** vatandaş girişi **Google ile** (§4b). Telefon + OTP yolu **silinmedi,
+> bayrakla kapandı** (`Auth:Phone:Enabled`, üretimde `false`): kapalıyken `login` · `verify-otp` · telefon jetonlu
+> `register` → **400 `PHONE_LOGIN_DISABLED`**. Aşağıdaki 1–3a adımları yalnız bayrak açıkken geçerlidir.
+
+Telefon + OTP tabanlı (bayrak açıkken). Üç token türü: **access** (kısa ömür, `Authorization` header'ında), **refresh** (uzun ömür, yenileme için), **temp** (yalnız yeni kullanıcı kaydı için, 30 dk).
 
 ```
 1) POST /v1/auth/login        { "phone": "+9050..." }
@@ -130,7 +135,7 @@ Telefon + OTP tabanlı. Üç token türü: **access** (kısa ömür, `Authorizat
 
 3a) (yalnız yeni) POST /v1/auth/register
     { "tempToken": "..", "username": "ahmet", "primaryNeighborhoodId": "<guid>", "age": 30,
-      "socialToken": ".." }   // ← Faz 12.7, OPSİYONEL (additive; göndermeyen istemci etkilenmez)
+      "socialToken": ".." }   // ← Y18: tempToken VEYA socialToken (en az biri); ikisi de yoksa 401
     → { "accessToken": "..", "refreshToken": "..", "expiresIn": 86400 }
 
 4) POST /v1/auth/refresh      { "refreshToken": ".." }
@@ -155,15 +160,15 @@ S1) POST /v1/auth/social      { "provider": "google" | "apple", "idToken": ".." 
                        "socialToken": "..",                       // ⚠️ TELEFON TAŞIMAZ
                        "prefill": { "provider": "google", "email": "..", "displayName": ".." } }
 
-S2) (yalnız yeni) normal OTP akışı → tempToken   (adım 1–2 aynen)
-
-S3) POST /v1/auth/register   { "tempToken": "..", ..., "socialToken": ".." }
-    → oturum + sosyal kimlik hesaba BAĞLANIR (aynı işlemde)
+S2) POST /v1/auth/register   { "socialToken": "..", "username": "..", "primaryNeighborhoodId": "<guid>",
+                               "age": 30, "consents": [...] }      // tempToken YOK (Y18)
+    → oturum + sosyal kimlik hesaba BAĞLANIR (aynı işlemde); hesabın telefonu NULL
 ```
 
-🔴 **SOSYAL GİRİŞ OTP'Yİ ATLAMAZ.** `socialToken` telefon taşımaz; yeni kullanıcı her hâlükârda
-telefon doğrulamasından geçer ve `register` **iki jetonu birden** ister. Telefon
-(`User.Phone`) hesabın çıpasıdır ve öyle kalır.
+🔄 **Y18 (1 Ara 2026, KARAR 1) — 12.7'nin "sosyal giriş OTP'yi atlamaz" kuralı BİLEREK kaldırıldı.**
+Yeni kullanıcı **telefonsuz** kayıt olur; `GET /v1/users/me` yanıtında **`phone: null`** gelebilir
+(alan kontratta durur — §5; istemci onu **nullable** okumalı). Erişim jetonunda `phone` claim'i
+o zaman **hiç yoktur**. Telefon jetonu (`tempToken`) yalnız telefon girişi açıkken kabul edilir.
 
 **Bağla / çöz (oturum sahibinin kendi hesabı):**
 - `POST /v1/users/me/identities` `[A]` — `{ "provider": "google", "idToken": ".." }`
@@ -177,11 +182,12 @@ telefon doğrulamasından geçer ve `register` **iki jetonu birden** ister. Tele
   `sub`'ıdır. Bağlamanın tek meşru yolu oturum sahibinin kendi ucudur.
 - 🔴 Bir sosyal hesap **tek** KadirliApp hesabına bağlanabilir; başkasına bağlıysa `409 CONFLICT`.
   Bir kullanıcı bir sağlayıcıdan **tek** hesap bağlayabilir (çözme ucu sağlayıcı adıyla adresliyor).
-- **Son bağlantı da çözülebilir** — telefon + OTP her zaman ayakta, kullanıcı kilitlenmez.
+- **Son bağlantı** yalnız hesabın **telefonu varsa** çözülebilir. Telefonsuz hesapta son giriş yolunu çözmek
+  **`409 CONFLICT`** döner (çözülseydi hesap kalıcı olarak kilitlenirdi — Y18).
 - Sağlayıcı yapılandırılmamışsa uç `400 SOCIAL_PROVIDER_DISABLED` döner (*"geçersiz jeton"*
   demez — yapılandırma hatası bir güvenlik hatası gibi görünmemeli).
 - Geçersiz jeton `401`; tanınmayan sağlayıcı `400 VALIDATION_ERROR`.
-- Uç `auth` hız sınırına tabidir. Jetonun imzası · `iss` · **`aud`** · süresi **sunucuda**
+- Uç `auth-signup` hız sınırına tabidir (30/dk/IP — Y12). Jetonun imzası · `iss` · **`aud`** · süresi **sunucuda**
   doğrulanır; `aud` bizim OAuth client id'lerimizden biri olmak zorundadır.
 - Hesap silinince (`DELETE /v1/users/me`) sosyal bağlantılar **tamamen silinir** → aynı
   Google/Apple hesabıyla yeniden kayıt açılabilir.

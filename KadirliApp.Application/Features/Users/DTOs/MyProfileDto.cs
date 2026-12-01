@@ -10,7 +10,11 @@ namespace KadirliApp.Application.Features.Users.DTOs;
 public class MyProfileDto
 {
     public Guid Id { get; set; }
-    public string Phone { get; set; } = default!;
+    /// <summary>
+    /// Y18 (KARAR 1): Google/Apple ile açılan hesapta <c>null</c>. Alan kontrattan SİLİNMEDİ (§5); yalnız
+    /// değeri boş olabilir — mobil <c>CurrentUser.phone</c> buna göre nullable.
+    /// </summary>
+    public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? Username { get; set; }
     public int? Age { get; set; }
