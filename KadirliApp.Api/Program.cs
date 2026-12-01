@@ -148,21 +148,35 @@ builder.Services.AddRateLimiter(o =>
                 QueueLimit = 0
             }));
 
-    // Sıkı limit: login/verify-otp (AuthController [EnableRateLimiting("auth")])
-    var authPermit = rateLimitCfg.GetValue("Auth:PermitLimit", 5);
-    var authWindow = rateLimitCfg.GetValue("Auth:WindowSeconds", 60);
-    o.AddPolicy("auth", ctx =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = authPermit,
-                Window = TimeSpan.FromSeconds(authWindow),
-                QueueLimit = 0
-            }));
+    // IP başına sabit pencere — auth ailesinin üç politikası aynı biçimi paylaşır.
+    void AddIpPolicy(string name, string section, int defaultPermit, int defaultWindow)
+    {
+        var permit = rateLimitCfg.GetValue($"{section}:PermitLimit", defaultPermit);
+        var window = rateLimitCfg.GetValue($"{section}:WindowSeconds", defaultWindow);
+        o.AddPolicy(name, ctx =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permit,
+                    Window = TimeSpan.FromSeconds(window),
+                    QueueLimit = 0
+                }));
+    }
+
+    // 🔴 Play 🚀 0 / Y12 (1 Ara 2026) — auth uçları ÜÇ ayrı kovada. Eskiden tek "auth" kovası (5/dk/IP)
+    // sınıf düzeyindeydi ve refresh/logout/register/social da ona düşüyordu: aynı Wi-Fi'daki (ya da
+    // operatör CGNAT'ı arkasındaki) birkaç testçi aynı dakikada kayıt olunca 429 alıyordu — tam ilk
+    // izlenim anında; refresh de aynı kovayı tükettiği için oturum yenilemesi de düşüyordu.
+    //  • "auth"         — kimlik DENEMESİ (login, verify-otp): brute-force yüzeyi, sıkı kalır.
+    //  • "auth-signup"  — social + register: Google jetonu zaten imzalı ve sunucuda doğrulanıyor.
+    //  • "auth-session" — refresh + logout: elinde geçerli refresh jetonu olanın işi; sık ve meşru.
+    AddIpPolicy("auth", "Auth", 5, 60);
+    AddIpPolicy("auth-signup", "AuthSignup", 30, 60);
+    AddIpPolicy("auth-session", "AuthSession", 60, 60);
 
     // Faz 10.7: anonim/kullanıcı yazma uçları için hedefli limit ([EnableRateLimiting("public-write")]) —
-    // deaths/complaints/ads POST'ları, track-phone/whatsapp ve files upload. Global 300/dk tek başına
+    // complaints/ads POST'ları (vatandaşın deaths POST'u Y21'de kalktı), track-phone/whatsapp ve files upload. Global 300/dk tek başına
     // pending kuyruğu doldurmayı / sayaç şişirmeyi engellemiyordu.
     var publicWritePermit = rateLimitCfg.GetValue("PublicWrite:PermitLimit", 15);
     var publicWriteWindow = rateLimitCfg.GetValue("PublicWrite:WindowSeconds", 60);

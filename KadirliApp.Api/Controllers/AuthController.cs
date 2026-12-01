@@ -15,7 +15,9 @@ namespace KadirliApp.Api.Controllers;
 
 [ApiController]
 [Route("v1/auth")]
-[EnableRateLimiting("auth")] // Faz 9.2: IP başına sıkı limit (Brute-Force koruması)
+// Faz 9.2 → Y12 (1 Ara 2026): hız sınırı SINIF düzeyinde değil, her aksiyonda AÇIKÇA (üç kova — Program.cs).
+// AuthRateLimitPolicyTests her aksiyonun bir politika taşıdığını yansımayla denetler: yeni bir auth ucu
+// politikasız (yalnız global 300/dk) doğamaz.
 public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -26,6 +28,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
         var result = await _mediator.Send(command);
@@ -38,6 +41,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("verify-otp")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpCommand command)
     {
         var result = await _mediator.Send(command);
@@ -65,6 +69,7 @@ public class AuthController : ControllerBase
     /// atlamaz (§7 madde 70).
     /// </remarks>
     [HttpPost("social")]
+    [EnableRateLimiting("auth-signup")]
     public async Task<IActionResult> Social([FromBody] SocialLoginCommand command)
     {
         var result = await _mediator.Send(command);
@@ -90,6 +95,7 @@ public class AuthController : ControllerBase
     /// iddiası</b> olurdu — üstelik rıza defteri tam da o soruyu cevaplamak için var.
     /// </remarks>
     [HttpPost("register")]
+    [EnableRateLimiting("auth-signup")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command)
     {
         var enriched = command with
@@ -102,6 +108,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("refresh")]
+    [EnableRateLimiting("auth-session")]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenCommand command)
     {
         return Ok(await _mediator.Send(command));
@@ -109,6 +116,7 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpPost("logout")]
+    [EnableRateLimiting("auth-session")]
     public async Task<IActionResult> Logout([FromBody] LogoutRequest request)
     {
         if (!Guid.TryParse(User.FindFirstValue("user_id"), out var userId))

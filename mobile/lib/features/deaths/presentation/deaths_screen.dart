@@ -6,7 +6,6 @@ import '../../../core/paging/paged_list_footer.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../auth/presentation/widgets/login_required_sheet.dart';
 import '../application/deaths_providers.dart';
 import 'widgets/death_notice_tile.dart';
 
@@ -51,22 +50,6 @@ class _DeathsScreenState extends ConsumerState<DeathsScreen> {
     }
   }
 
-  Future<void> _report() async {
-    // Korumalı aksiyon: anonim kullanıcı router'la Giriş'e ATILMAZ, davet görür
-    // (11.10 "Kodu göster" kararının aynısı).
-    if (!await ensureSignedIn(
-      context,
-      ref,
-      reason:
-          'Vefat bildirimi gönderebilmek için giriş yapmanız gerekiyor. '
-          'Bildiriminiz yayına alınmadan önce görevlilerce kontrol edilir.',
-    )) {
-      return;
-    }
-    if (!mounted) return;
-    context.push(AppRoutes.deathReport);
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = ref.read(deathsFeedProvider.notifier);
@@ -79,11 +62,7 @@ class _DeathsScreenState extends ConsumerState<DeathsScreen> {
     return AppScaffold(
       title: 'Vefat İlanları',
       onRefresh: controller.refresh,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _report,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Vefat bildir'),
-      ),
+      // Y21 (KARAR 2): "Vefat bildir" yok — ilanı yalnız yönetim yayınlar.
       body: Column(
         children: [
           AppSpacing.gapMd,

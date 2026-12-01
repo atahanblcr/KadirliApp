@@ -21,7 +21,6 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/common/presentation/module_placeholder_screen.dart';
 import '../../features/deaths/presentation/death_detail_screen.dart';
-import '../../features/deaths/presentation/death_report_screen.dart';
 import '../../features/deaths/presentation/deaths_screen.dart';
 import '../../features/dev/presentation/design_preview_screen.dart';
 import '../../features/events/presentation/event_detail_screen.dart';
@@ -332,12 +331,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // ⚠️ Vefat bildirimi `/vefat`ın alt rotası DEĞİL (bkz. AppRoutes.deathReport).
-      GoRoute(
-        path: AppRoutes.deathReport,
-        name: 'deathReport',
-        builder: (context, state) => const DeathReportScreen(),
-      ),
+      // Play 🚀 0 / Y21 (KARAR 2, 1 Ara 2026): `/vefat-bildir` KALDIRILDI — vefat ilanını
+      // yalnız yönetim yayınlar; vatandaş yalnız görür.
       GoRoute(
         path: AppRoutes.taxis,
         name: 'module-taxis',

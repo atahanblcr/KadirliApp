@@ -5,14 +5,14 @@ using KadirliApp.Application.Features.Deaths.Commands;
 using KadirliApp.Application.Features.Deaths.Dtos;
 using KadirliApp.Application.Features.Deaths.Queries;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace KadirliApp.Api.Controllers;
 
 // Faz 10.1: PUT/DELETE kaldırıldı — düzenleme/silme/onay admin-işi (v1/admin/deaths, AdminPanel korumalı).
-// POST kullanıcı-işi olarak kaldı: vatandaş vefat ilanı gönderir, "pending" durumuna düşer, admin onaylar.
+// 🔴 Play 🚀 0 / Y21 (KARAR 2, 1 Ara 2026): vatandaşın POST'u KALDIRILDI — vefat ilanını yalnız yönetim
+// yayınlar (panel + v1/admin/deaths, AutoApprove). 11.11'den beri vatandaş gönderebiliyordu; ürünün istenen
+// davranışı değildi. Uç geri eklenirse PublicEndpointAuthorizationTests kırmızıya döner.
 [Route("v1/deaths")]
 public class DeathsController : ApiControllerBase
 {
@@ -48,14 +48,5 @@ public class DeathsController : ApiControllerBase
         var result = await _mediator.Send(new GetDeathNoticeByIdQuery(id, OnlyPublished: true, RequesterId: CurrentUserId));
         if (result == null) return NotFound();
         return Ok(result);
-    }
-
-    [HttpPost]
-    [Authorize]
-    [EnableRateLimiting("public-write")] // Faz 10.7: pending kuyruğunu doldurma koruması
-    public async Task<ActionResult<Guid>> Create([FromBody] CreateDeathNoticeDto dto)
-    {
-        var result = await _mediator.Send(new CreateDeathNoticeCommand(dto, AddedBy: CurrentUserId, AutoApprove: false));
-        return CreatedAtAction(nameof(FindById), new { id = result }, result);
     }
 }

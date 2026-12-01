@@ -88,13 +88,49 @@ public class PublicEndpointAuthorizationTests : IClassFixture<CustomWebApplicati
         return req;
     }
 
+    /// <summary>
+    /// 🔴 Play 🚀 0 / Y21 (KARAR 2) — vatandaş vefat ilanı <b>gönderemez</b>; ilanı yalnız yönetim yayınlar.
+    /// Oturumu olan bir kullanıcıyla bile <c>POST /v1/deaths</c> yoktur (405 — aynı adreste GET var).
+    /// İkinci yön <c>PanelDeathCreateTests</c>'te değil burada: yönetim API'si hâlâ yazabiliyor.
+    /// </summary>
+    [Fact]
+    public async Task CitizenDeathSubmission_IsGone_EvenWithAToken()
+    {
+        var (token, _) = await GetUserTokenAsync("+905011110091");
+
+        var post = await _client.SendAsync(AuthorizedRequest(HttpMethod.Post, "/v1/deaths", token,
+            JsonContent.Create(new { deceasedName = "x" })));
+
+        post.StatusCode.Should().BeOneOf(new[] { HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotFound },
+            "vatandaşın vefat gönderim yolu kaldırıldı (KARAR 2)");
+
+        // İkinci yön: yönetim hâlâ yayınlayabiliyor ve kayıt DOĞRUDAN onaylı giriyor. Yalnız ilk yön
+        // iddia edilseydi vefat modülünü tümüyle yazılamaz yapan bir değişiklik de yeşil kalırdı.
+        const string adminPhone = "+905000000001";
+        (await _client.PostAsJsonAsync("/v1/auth/login", new { phone = adminPhone })).EnsureSuccessStatusCode();
+        var verify = await _client.PostAsJsonAsync("/v1/auth/verify-otp", new { phone = adminPhone, otp = "123456" });
+        using var vdoc = JsonDocument.Parse(await verify.Content.ReadAsStringAsync());
+        var adminToken = vdoc.RootElement.GetProperty("data").GetProperty("accessToken").GetString()!;
+
+        var name = "Y21-" + Guid.NewGuid().ToString("N")[..8];
+        var admin = await _client.SendAsync(AuthorizedRequest(HttpMethod.Post, "/v1/admin/deaths", adminToken,
+            JsonContent.Create(new
+            {
+                deceasedName = name, funeralDate = DateTime.UtcNow.Date.AddDays(1), funeralTime = "13:00:00"
+            })));
+        admin.StatusCode.Should().Be(HttpStatusCode.OK, await admin.Content.ReadAsStringAsync());
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.DeathNotices.FirstAsync(d => d.DeceasedName == name);
+        saved.Status.Should().Be(KadirliApp.Domain.Enums.DeathStatuses.Approved, "yönetimin kaydı doğrudan yayında");
+        db.DeathNotices.Remove(saved);
+        await db.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task AnonymousWriteRequests_ShouldReturn401()
     {
-        // Vefat ilanı gönderme artık [Authorize]
-        var deaths = await _client.PostAsJsonAsync("/v1/deaths", new { deceasedName = "x" });
-        deaths.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-
         // Dosya yükleme artık [Authorize]
         using var form = new MultipartFormDataContent { { new ByteArrayContent(new byte[] { 1, 2, 3 }), "file", "a.png" } };
         var upload = await _client.PostAsync("/v1/files/upload", form);

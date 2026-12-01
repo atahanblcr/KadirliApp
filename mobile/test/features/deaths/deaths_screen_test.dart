@@ -8,7 +8,6 @@ import 'package:kadirli_app/features/deaths/data/models/death_notice.dart';
 
 import '../../core/network/fake_http_adapter.dart';
 import '../../helpers/pump_app.dart';
-import '../../helpers/profile_fixtures.dart';
 
 /// Vefat ilanları: liste + detay + bildirim (11.11).
 void main() {
@@ -304,89 +303,29 @@ void main() {
     expect(find.text('Tekrar dene'), findsNothing);
   });
 
-  testWidgets('misafir "Vefat bildir"e basınca uca istek gitmez', (
+  // Play 🚀 0 / Y21 (KARAR 2, 1 Ara 2026): vatandaş vefat ilanı GÖNDEREMEZ — ilanı yalnız
+  // yönetim yayınlar. Eski üç form testinin yerine yokluğun kendisi kilitlenir: aksiyon
+  // geri eklenirse (ya da rota geri gelirse) bu test kırmızıya döner.
+  testWidgets('listede "Vefat bildir" aksiyonu YOK ve /vefat-bildir rotası tanımsız', (
     tester,
   ) async {
-    final adapter = await openDeaths(
-      tester,
-      routes: {'/v1/deaths': (_) async => jsonResponse(pagedBody(const []))},
-    );
+    await openDeaths(tester, routes: {
+      '/v1/deaths': (_) async => jsonResponse(pagedBody(const [])),
+    });
 
-    await tester.tap(find.text('Vefat bildir'));
-    await tester.pumpAndSettle();
-
-    // Router'la Giriş'e ATILMAZ: davet gösterilir (11.10 kararı).
-    expect(find.textContaining('giriş yap'), findsWidgets);
-    expect(find.text('Vefat bildir'), findsWidgets, reason: 'liste kapanmadı');
-    expect(
-      adapter.requests.where((r) => r.method == 'POST'),
-      isEmpty,
-    );
+    expect(find.text('Vefat bildir'), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('oturum açıkken bildirim formu açılır ve alanları taşır', (
+  testWidgets('/vefat-bildir adresi artık formu AÇMAZ (eski derin bağlantı)', (
     tester,
   ) async {
-    await openDeaths(
-      tester,
-      prefs: const {},
-      tokenStore: InMemoryTokenStore(
-        accessToken: 'access-token',
-        refreshToken: 'refresh-token',
-      ),
-      routes: {
-        '/v1/users/me': (_) async =>
-            jsonResponse(successEnvelope(profileBody())),
-        '/v1/neighborhoods': (_) async =>
-            jsonResponse(successEnvelope(neighborhoodsBody())),
-        '/v1/deaths': (_) async => jsonResponse(pagedBody(const [])),
-      },
-    );
+    await openDeaths(tester, location: '/vefat-bildir', routes: {
+      '/v1/deaths': (_) async => jsonResponse(pagedBody(const [])),
+    });
 
-    await tester.tap(find.text('Vefat bildir'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Merhumun adı soyadı'), findsOneWidget);
-    expect(find.text('Cenaze namazı tarihi'), findsOneWidget);
-    expect(find.text('Cenaze namazının kılınacağı cami'), findsOneWidget);
-    expect(find.text('Defnedileceği mezarlık'), findsOneWidget);
-    expect(find.textContaining('görevlilerce kontrol'), findsWidgets);
-  });
-
-  testWidgets('zorunlu alanlar boşken istek atılmaz, hatalar alan altına düşer', (
-    tester,
-  ) async {
-    final adapter = await openDeaths(
-      tester,
-      location: '/vefat-bildir',
-      prefs: const {},
-      tokenStore: InMemoryTokenStore(
-        accessToken: 'access-token',
-        refreshToken: 'refresh-token',
-      ),
-      routes: {
-        '/v1/users/me': (_) async =>
-            jsonResponse(successEnvelope(profileBody())),
-        '/v1/neighborhoods': (_) async =>
-            jsonResponse(successEnvelope(neighborhoodsBody())),
-        '/v1/deaths': (_) async => jsonResponse(pagedBody(const [])),
-      },
-    );
-
-    // Form uzun bir `ListView` — gönder butonu ekranın altında kalıyor.
-    await tester.dragUntilVisible(
-      find.text('Bildirimi gönder'),
-      find.byType(ListView).last,
-      const Offset(0, -250),
-    );
-    await tester.tap(find.text('Bildirimi gönder'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Merhumun adı soyadı zorunlu.'), findsOneWidget);
-    expect(find.text('Cenaze namazı tarihini seçin.'), findsOneWidget);
-    expect(find.text('Cenaze namazı saatini seçin.'), findsOneWidget);
-    // Sunucuda bu uç için doğrulayıcı yok → istemci hiç göndermemeli.
-    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(find.text('Merhumun adı soyadı'), findsNothing);
+    expect(find.text('Bildirimi gönder'), findsNothing);
   });
 
   group('model', () {

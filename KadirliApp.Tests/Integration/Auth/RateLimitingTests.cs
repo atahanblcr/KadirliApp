@@ -85,3 +85,38 @@ public class RateLimitingTests : IClassFixture<ProductionModeFactory>
         doc.RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("RATE_LIMITED");
     }
 }
+
+/// <summary>
+/// Y12 testinin kendi uygulaması: kovayı bilerek dolduruyor — paylaşılan fabrikada diğer testlerin
+/// ilk login'ini 429'a düşürüyordu (ilk koşuda ölçüldü; sıra bağımlılığı).
+/// </summary>
+public class SessionBucketFactory : ProductionModeFactory { }
+
+public class AuthBucketSeparationTests : IClassFixture<SessionBucketFactory>
+{
+    private readonly HttpClient _client;
+
+    public AuthBucketSeparationTests(SessionBucketFactory factory) => _client = factory.CreateClient();
+
+    /// <summary>
+    /// 🔴 Play 🚀 0 / Y12 — kimlik denemesi kovası dolduğunda <b>oturum yenileme hâlâ çalışır</b>.
+    /// Eskiden refresh aynı 5/dk kovasındaydı: aynı ağdaki birkaç kişi giriş yaparken herkesin
+    /// oturum yenilemesi de 429 alıyordu. İki yönlü: login gerçekten 429'a düşüyor (kova hâlâ sıkı)
+    /// <i>ve</i> refresh 429 değil.
+    /// </summary>
+    [Fact]
+    public async Task WhenTheLoginBucketIsFull_RefreshIsNotRateLimited()
+    {
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 10; i++)
+        {
+            last = await _client.PostAsJsonAsync("/v1/auth/login", new { phone = "+905009998866" });
+            if (last.StatusCode == HttpStatusCode.TooManyRequests) break;
+        }
+        last!.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, "kimlik denemesi kovası sıkı kalmalı");
+
+        var refresh = await _client.PostAsJsonAsync("/v1/auth/refresh", new { refreshToken = "gecersiz" });
+        refresh.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests,
+            "oturum yenileme kimlik denemesi kovasını paylaşmamalı (Y12)");
+    }
+}

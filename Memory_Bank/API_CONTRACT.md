@@ -233,8 +233,10 @@ Sayfalı uçlar `data` içinde şu zarfı döner (`PagedResult<T>`):
 | Kapsam | Limit | Uçlar |
 |---|---|---|
 | Global | 300/dk/IP | Tüm uçlar (varsayılan) |
-| Auth | 5/dk/IP | `/v1/auth/*` |
-| Public-write | 15/dk/IP | Anonim/hafif yazma: deaths/complaints/ads POST, track-phone/whatsapp, files/upload |
+| Auth | 5/dk/IP | **Kimlik denemesi:** `auth/login`, `auth/verify-otp` |
+| Auth-signup | 30/dk/IP | `auth/social`, `auth/register` *(Y12, 1 Ara 2026 — aynı Wi-Fi / operatör CGNAT'ı arkasında toplu kayıt anı 429 yemesin)* |
+| Auth-session | 60/dk/IP | `auth/refresh`, `auth/logout` *(Y12 — oturum yenileme artık kimlik denemesi kovasını paylaşmıyor)* |
+| Public-write | 15/dk/IP | Anonim/hafif yazma: complaints/ads POST, track-phone/whatsapp, files/upload |
 
 429'da `Retry-After` (saniye) header'ı döner. İstemci backoff uygulamalı.
 
@@ -315,7 +317,7 @@ Mobil **native istemci CORS kullanmaz** (bu bölüm yalnız Flutter WEB / taray�
 - `GET /v1/campaigns/{id}`; `POST /v1/campaigns/{id}/view-code` `[A]` → `{code, viewedAt}`; aynı kullanıcı ikinci kez isterse **aynı kayıt** döner (sayaç artmaz), **kodsuz kampanyada 400 VALIDATION_ERROR**
 
 ### Vefat / Eczane / Taksi / Mekan / Rehber / Ulaşım
-- `GET /v1/deaths` (**`?sort=funeral_desc|funeral_asc|name_asc|name_desc`** — 11.18, varsayılan `funeral_desc`), `/deaths/{id}`, `/deaths/cemeteries`, `/deaths/mosques`; `POST /v1/deaths` `[A]` (moderasyona düşer)
+- `GET /v1/deaths` (**`?sort=funeral_desc|funeral_asc|name_asc|name_desc`** — 11.18, varsayılan `funeral_desc`), `/deaths/{id}`, `/deaths/cemeteries`, `/deaths/mosques`. ~~`POST /v1/deaths`~~ **KALDIRILDI** (Y21 / KARAR 2, 1 Ara 2026): vefat ilanını yalnız yönetim yayınlar (`POST /v1/admin/deaths`, doğrudan onaylı). Mağazada bu ucu kullanan sürüm hiç olmadığı için kontrat açısından **kırıcı değil**; istek artık **405** döner
 - `GET /v1/pharmacies`, `/pharmacies/{id}`, `/pharmacies/on-duty?date=`, `/pharmacies/schedule?year=&month=`
 - `GET /v1/taxis/drivers`, `/taxis/drivers/{id}`; `POST /v1/taxis/drivers/{id}/call` `[A]` (telefon döner)
   - ⚠️ Arama parametresi **`searchTerm`** (diğer modüllerde `search`) — ad **ve plakada** arar; yanlış ad sessizce yok sayılır.

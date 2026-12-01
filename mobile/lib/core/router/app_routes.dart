@@ -125,13 +125,6 @@ abstract final class AppRoutes {
   /// Mekan detayı — `/mekanlar/<id>` (11.11).
   static String placeDetail(String id) => '$places/$id';
 
-  /// Vefat bildirimi formu (`POST /v1/deaths`) — oturum zorunlu.
-  ///
-  /// ⚠️ `/vefat`ın **alt rotası değil, kardeşi**: go_router iç içe rotada üst
-  /// ekranı da kurar (11.7/11.9 tuzağı) → arkada liste açılıp gereksiz istek
-  /// atardı. Ayrıca form kabuğun dışında, odaklanmış bir görev.
-  static const deathReport = '/vefat-bildir';
-
   /// Haber detayı — `/haberler/<id>` (12.14). **12.15 push deep-link hedefi**
   /// (`relatedType = "news"`).
   static String newsDetail(String id) => '$news/$id';
@@ -215,8 +208,6 @@ abstract final class AppRoutes {
     adEditPrefix,
     myAds,
     myFavorites,
-    // 11.11: vefat bildirimi (`POST /v1/deaths` `[A]`).
-    deathReport,
     // 12.17: yeniden onay ekranı (`POST /v1/users/me/consents` `[A]`).
     // ⚠️ `legal` ve `legalVersionPrefix` bilerek **yok**: metinler anonim
     // okunabilir olmak zorunda (kayıt akışı henüz oturum açmamış kullanıcıyla

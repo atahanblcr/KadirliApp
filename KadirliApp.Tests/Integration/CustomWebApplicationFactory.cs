@@ -81,6 +81,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 { "Otp:DevMode", "true" }, // Ensure dev mode is on so we get predictable OTP
                 // Faz 9.2: testler art arda istek attığından auth rate limit'i testte gevşetilir
                 { "RateLimiting:Auth:PermitLimit", "1000" },
+                { "RateLimiting:AuthSignup:PermitLimit", "1000" },
+                { "RateLimiting:AuthSession:PermitLimit", "1000" },
                 { "RateLimiting:Global:PermitLimit", "10000" },
                 // Faz 10.7: testler art arda yazma isteği attığından public-write limiti de gevşetilir
                 { "RateLimiting:PublicWrite:PermitLimit", "1000" },

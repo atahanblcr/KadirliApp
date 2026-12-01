@@ -35,46 +35,6 @@ class DeathsRepository {
   Future<DeathNotice> detail(String id) =>
       _api.getObject('/v1/deaths/$id', DeathNotice.fromJson);
 
-  /// Vefat bildirimi gönderir; dönen değer yeni kaydın kimliği.
-  ///
-  /// ⚠️ [funeralDate] **Türkiye günü, 00:00 UTC** olarak gönderilir (sunucunun
-  /// `funeral_date` konvansiyonu); [funeralTime] `"HH:mm:00"` (sunucu tarafı
-  /// `TimeSpan`).
-  Future<String> create({
-    required String deceasedName,
-    required DateTime funeralDate,
-    required String funeralTime,
-    String? photoFileId,
-    String? cemeteryId,
-    String? mosqueId,
-    String? neighborhoodId,
-    String? condolenceAddress,
-    double? condolenceLatitude,
-    double? condolenceLongitude,
-  }) async {
-    final data = await _api.post(
-      '/v1/deaths',
-      body: {
-        'deceasedName': deceasedName.trim(),
-        'funeralDate': _utcDayIso(funeralDate),
-        'funeralTime': funeralTime,
-        'photoFileId': photoFileId,
-        'cemeteryId': cemeteryId,
-        'mosqueId': mosqueId,
-        'neighborhoodId': neighborhoodId,
-        'condolenceAddress': _blankToNull(condolenceAddress),
-        'condolenceLatitude': condolenceLatitude,
-        'condolenceLongitude': condolenceLongitude,
-      },
-    );
-    if (data is String && data.isNotEmpty) return data;
-    // Uç yalnız Guid döndürüyor; şekil değişirse sessizce boş id dönmesin.
-    throw ApiException.unexpectedResponse(cause: data);
-  }
-
-  /// `2026-08-05` → `2026-08-05T00:00:00.000Z` (gün kaymadan).
-  static String _utcDayIso(DateTime day) =>
-      DateTime.utc(day.year, day.month, day.day).toIso8601String();
 
   static String? _blankToNull(String? value) {
     final trimmed = value?.trim();
