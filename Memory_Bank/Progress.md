@@ -52,6 +52,43 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 > ⚠️ Bu panoyu hiçbir test denetlemiyor (bilinçli karar — bkz. *"Progress.md doc-test'e
 > bağlanmayacak"*). Tek güvence, kapatan kişinin satırı **silmesi**.
 
+### ⏭️ SONRAKİ OTURUMUN PLANI *(3 Ara 2026'da yazıldı — yeni oturum DOĞRUDAN buradan başlar)*
+
+> **Açılış kalıbı:** ayağa kaldır (`docker compose up -d` · API · panel · emülatör `Pixel_9` + `flutter run`) → `CLAUDE.md` +
+> bu pano + `Active_Context.md`'nin en üst bölümü (tam `Progress.md` okumaya GEREK YOK — 846 KB; yalnız bu bölüm ve
+> `# ✅ 3 ARA (3. OTURUM) TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
+
+**Adım 1 — 🟠 Karşılama ekranları (onboarding)** *(tahmini en büyük iş)*
+- Yeni klasör `mobile/lib/features/onboarding/` (`application/` + `presentation/`), rota `/tanitim`.
+- 3 sayfa: (1) uygulama ne işe yarar (kesinti · eczane · duyuru · ilan) · (2) *"Kesinti olunca haber verelim mi?"*
+  açıklaması (Adım 2'nin yumuşak sorusu burada) · (3) "Google ile devam et" / (bayrak açıksa) "E-posta ile devam et".
+- "Görüldü" işareti tercih deposunda yeni bir anahtar (`onboarding.seen`) → `core/preferences/app_preferences.dart`'ın
+  anahtar listesi ve **"neden düşmek güvenli"** gerekçesi güncellenir (§7 madde 85). 🔴 Depo bozukken (bellek içi) tanıtım
+  **döngüye girmemeli** — oturum başına bir kez göster, açılışı kilitleme.
+- Router (`core/router/app_router.dart`): oturumsuz + tanıtım görülmemiş → `/tanitim`; `/tanitim` **izin listesine**
+  girer (KARAR 3, §7 madde 99). Oturum açıkken `/tanitim` → Ana Sayfa.
+- Testler: iki yönlü (ilk açılışta tanıtım **var** · görüldükten sonra **yok**) + bozuk depo döngü yapmaz + golden.
+  `pumpApp` varsayılanı: tanıtım **görülmüş** say (yoksa ~40 ekran testi tanıtıma düşer) — bunu düzenekte tek parametreyle yap.
+
+**Adım 2 — 🟠 Açıklamalı bildirim izni (soft-ask)**
+- Bugün: `features/notifications/data/fcm_token_service.dart` → `deviceFcmTokenProvider` izni **girişin hemen ardından,
+  bağlamsız** istiyor (Android 13+'ta iki retten sonra sistem bir daha sormaz → kesinti bildirimi hiç gelmez).
+- Hedef: **izin istemek** ile **jetonu okumak** ayrılır. İzin yalnız açıklama ekranındaki "Bildirimleri aç" ile istenir
+  (tanıtımın 2. sayfası; tanıtımı atlamış/eski kullanıcı için girişten sonra **bir kez** gösterilen açıklama sayfası).
+  Giriş sonrası kayıt yalnız izin **zaten verilmişse** jetonu yollar. Tek sahip: `push_controller.dart` (`pushCoordinatorProvider`).
+- Bildirim sekmesindeki mevcut "izin ver" düğmesi korunur (reddedenin geri dönüş yolu).
+- Testler: izin verilmeden jeton **gönderilmez** · "Bildirimleri aç" → izin + jeton · reddedince uygulama çalışır.
+
+**Adım 3 — 🟠 12.24c push kuyruğu** *(süre kalırsa — A satırındaki ölçümler hazır)*
+- Kesinti bildirimi rutin duyurunun **önüne** geçmeli (öncelik), koşu başına tek parti tavanı (500/dk) gözden geçirilmeli,
+  panoda kuyruk derinliği görünmeli. ⚠️ İkinci bir dispatcher **yazılmaz**.
+
+**Sonraki oturumlara kalan (kod):** Y17a **.NET 10 geçişi** (üretim blokajı — ayrı, tam bir oturum) · 12.24e · 12.25 ·
+ileri tarihli kampanya başlarken bildirim (zamanlanmış iş, §7 madde 97'nin bilinen sınırı) · `docs/openapi.json` yenileme
+(3 Ara'da eklenen `auth/email/*` uçları şemada yok).
+**İnsan işleri (paralel, kod değil):** Y1 alan adı → DNS · sunucu · Play Console hesabı · Y20 OAuth + üç SHA-1 · Y6 gerçek
+mahalle/içerik · hukuki metinler · `0c` madde 10 ve **11** (e-posta girişini açmak: SPF/DKIM/DMARC + SMTP + iki bayrak).
+
 ### 🚀 0. GOOGLE PLAY TEST YAYINI — *yapılması gerekenler (1 Aralık 2026 master analizi)*
 
 > **Hedef (kullanıcı, 1 Ara 2026):** ~3 aydır geliştirme yok, Apple Developer hesabı hâlâ yok →

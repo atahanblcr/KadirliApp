@@ -15,8 +15,9 @@
 >   ortak çekirdek), bayrak sunucuda + mobilde **kapalı** (§7 madde 98). Açma adımları: `Progress.md` → `0c` madde 11.
 > - Görünmez sözleşme **96 → 99**. Bozma turu: 2/2 · 4/4 · 1/1 · 3/3 · 1/1.
 >
-> **Sıradaki:** 🟠 karşılama ekranları + açıklamalı bildirim izni (sığmadı, pano A) · insan işleri (Y1 alan adı → ardından
-> e-posta için SPF/DKIM/SMTP) · 12.24c · .NET 10. Ayrıntı: `Progress.md` → `# ✅ 3 ARA (3. OTURUM) TESLİM`.
+> **Sıradaki → `Progress.md` panosunun EN ÜSTÜNDEKİ `⏭️ SONRAKİ OTURUMUN PLANI`** (adım adım, dosya adlarıyla):
+> 1) karşılama ekranları · 2) açıklamalı bildirim izni (izin istemek ≠ jeton okumak) · 3) 12.24c push kuyruğu.
+> Ayrıntı: `Progress.md` → `# ✅ 3 ARA (3. OTURUM) TESLİM`.
 >
 > ---
 >

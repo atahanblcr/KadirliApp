@@ -386,8 +386,8 @@ ikincisi; kural kısmi unique indekste; §7 madde 97). Bildirim listesinin "hede
 `Auth:Email:Enabled` + mobilde `EMAIL_LOGIN` — **ikisi de prod'da kapalı**; alan adı + SPF/DKIM + SMTP hazır olunca açılır
 (guard Production'da Dev posta / DevMode ile açılışı durdurur). 🐛 `ProductionStackTests`'in e-posta çapası kontrolü düz
 `"Email__"` arıyordu ve giriş bayrağını (`Auth__Email__Enabled`) yanlışlıkla yakaladı → anahtar **başına** bakacak şekilde
-daraltıldı ve gerçek ihlali hâlâ yakaladığı ölçüldü. ⏭️ **Sırada:** karşılama ekranları + açıklamalı bildirim izni
-(bu oturuma sığmadı) · 12.24c · .NET 10.
+daraltıldı ve gerçek ihlali hâlâ yakaladığı ölçüldü. ⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki
+`⏭️ SONRAKİ OTURUMUN PLANI`** (karşılama ekranları → açıklamalı bildirim izni → 12.24c; adım adım, dosya adlarıyla).
 
 **1449 backend + 944 mobil test, 99 görünmez sözleşme.**
 
