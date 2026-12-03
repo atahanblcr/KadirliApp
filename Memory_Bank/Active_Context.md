@@ -1,5 +1,22 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: karşılama ekranları + açıklamalı bildirim izni (3 Aralık 2026, dördüncü oturum)
+>
+> **İstek:** ayağa kaldır → dokümanları + panodaki `⏭️ SONRAKİ OTURUMUN PLANI`'nı oku → adımları sırayla (testli + bozma turlu)
+> → doküman + commit + push. **Adım 1 ve 2 kapandı; Adım 3 (12.24c) sığmadı** → yeni planın ilk adımı.
+>
+> - **Tanıtım** `/tanitim` (`features/onboarding/`): oturumsuz + görülmemiş → ilk ekran; hukuki metinler istisna; işaret
+>   `onboarding.seen` önce bellek içinde (bozuk depoda döngü yok). `pumpApp` varsayılanı: görülmüş.
+> - **İzin istemek ≠ jeton okumak:** girişte izin istenmez; tek yol `PushCoordinator.enableNotifications` (tanıtım · giriş sonrası
+>   bir kez `NotificationSoftAskGate` · Bildirimler şeridi); jeton yalnız oturum varken (`FcmTokenService`).
+> - 🐛 Şeritten izin verenin jetonu hiç gitmiyordu · tanıtımda açılış yarışı · **canlıda** oturumsuz `fcm-token` → 401.
+> - Bozma turu **12/12** (ikisi eksik test eklendikten sonra). Görünmez sözleşme **99 → 100**. Mobil **969** test.
+>
+> **Sıradaki → `Progress.md` panosunun EN ÜSTÜNDEKİ `⏭️ SONRAKİ OTURUMUN PLANI`:** 1) 12.24c push kuyruğu · 2) openapi yenileme.
+> Ayrıntı: `Progress.md` → `# ✅ 3 ARA (4. OTURUM) TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: KARAR 3 (misafir yok) · bildirim tercihleri · e-posta ile giriş (3 Aralık 2026, üçüncü oturum)
 >
 > **İstek:** ayağa kaldır → dokümanları oku → *"insan işleri dışında prod öncesi ne kaldı?"* (karşılama ekranı, bildirim

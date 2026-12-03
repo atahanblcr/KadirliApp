@@ -7,6 +7,9 @@ import 'package:kadirli_app/core/preferences/app_preferences.dart';
 import 'package:kadirli_app/features/auth/application/email_login_controller.dart';
 import 'package:kadirli_app/features/auth/application/social_sign_in_controller.dart';
 import 'package:kadirli_app/features/auth/data/social_sign_in_gateway.dart';
+import 'package:kadirli_app/core/push/push_messaging.dart';
+import 'package:kadirli_app/features/notifications/application/push_controller.dart';
+import 'package:kadirli_app/features/onboarding/application/onboarding_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/fake_http_adapter.dart';
@@ -38,8 +41,17 @@ Future<ProviderContainer> pumpApp(
   // "kabuğa gir" işini artık bu bayrak yapar: oturum jetonu + `GET
   // /v1/users/me` (testin kendi rotası 404 dönerse varsayılan profil).
   bool signedIn = false,
+  // 3 Ara 2026 (4. oturum): karşılama ekranları. Varsayılan GÖRÜLMÜŞ — yoksa
+  // oturumsuz başlayan her test (giriş akışı, KVKK…) önce tanıtıma düşerdi.
+  // İlk açılış davranışı `onboardingSeen: false` ile ölçülür.
+  bool onboardingSeen = true,
+  // Push sağlayıcısı (varsayılan no-op → izin `unavailable`, soru çıkmaz).
+  PushMessaging? pushMessaging,
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  SharedPreferences.setMockInitialValues({
+    if (onboardingSeen) OnboardingSeen.prefsKey: true,
+    ...prefs,
+  });
   final preferences = await SharedPreferences.getInstance();
   final store =
       tokenStore ??
@@ -60,6 +72,7 @@ Future<ProviderContainer> pumpApp(
       ),
       phoneLoginEnabledProvider.overrideWithValue(phoneLoginEnabled),
       emailLoginEnabledProvider.overrideWithValue(emailLoginEnabled),
+      if (pushMessaging != null) pushMessagingProvider.overrideWithValue(pushMessaging),
       if (effectiveAdapter != null)
         dioProvider.overrideWith(
           (ref) => DioClient.create(

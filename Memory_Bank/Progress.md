@@ -6,7 +6,11 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 
 ## 🚦 AÇIK MADDELER PANOSU — *tek bakışta ne kaldı*
 
-> **Son doğrulama: 3 Aralık 2026 (üçüncü oturum) — 🛠️ KARAR 3 (misafir yok) + bildirim tercihleri (Eczane/İlan kalktı,
+> **Son doğrulama: 3 Aralık 2026 (dördüncü oturum) — 🛠️ karşılama ekranları (`/tanitim`) + açıklamalı bildirim izni KAPANDI.**
+> Teslim raporu → `# ✅ 3 ARA (4. OTURUM) TESLİM` (dosyanın sonu). 🐛 Üç gerçek hata: şeritten izin verenin jetonu hiç gitmiyordu ·
+> tanıtımın bildirim sayfası açılış yarışında atlanabiliyordu · canlı emülatörde oturumsuz `fcm-token` → 401.
+>
+> *(önceki doğrulama:)* **3 Aralık 2026 (üçüncü oturum) — 🛠️ KARAR 3 (misafir yok) + bildirim tercihleri (Eczane/İlan kalktı,
 > Vefat/Etkinlik/Kampanya yayında bildirim) + e-posta ile giriş (kod).** Kullanıcının *"insan işleri dışında prod öncesi ne
 > kaldı?"* sorusuna yapılan analizden doğdu; teslim raporu → `# ✅ 3 ARA (3. OTURUM) TESLİM` (dosyanın sonu). Karşılama
 > ekranları bu oturuma **sığmadı** → A'da. 🐛 Bulunan: ayarlardaki 7 bildirim anahtarının **5'i** hiçbir şey yapmıyordu ·
@@ -52,40 +56,24 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 > ⚠️ Bu panoyu hiçbir test denetlemiyor (bilinçli karar — bkz. *"Progress.md doc-test'e
 > bağlanmayacak"*). Tek güvence, kapatan kişinin satırı **silmesi**.
 
-### ⏭️ SONRAKİ OTURUMUN PLANI *(3 Ara 2026'da yazıldı — yeni oturum DOĞRUDAN buradan başlar)*
+### ⏭️ SONRAKİ OTURUMUN PLANI *(3 Ara 2026, 4. oturumda yenilendi — yeni oturum DOĞRUDAN buradan başlar)*
 
 > **Açılış kalıbı:** ayağa kaldır (`docker compose up -d` · API · panel · emülatör `Pixel_9` + `flutter run`) → `CLAUDE.md` +
-> bu pano + `Active_Context.md`'nin en üst bölümü (tam `Progress.md` okumaya GEREK YOK — 846 KB; yalnız bu bölüm ve
-> `# ✅ 3 ARA (3. OTURUM) TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
+> bu pano + `Active_Context.md`'nin en üst bölümü (tam `Progress.md` okumaya GEREK YOK; yalnız bu bölüm ve
+> `# ✅ 3 ARA (4. OTURUM) TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
+> ✅ Önceki planın Adım 1 (karşılama ekranları) ve Adım 2 (açıklamalı bildirim izni) **kapandı** — teslim raporu dosyanın sonunda.
 
-**Adım 1 — 🟠 Karşılama ekranları (onboarding)** *(tahmini en büyük iş)*
-- Yeni klasör `mobile/lib/features/onboarding/` (`application/` + `presentation/`), rota `/tanitim`.
-- 3 sayfa: (1) uygulama ne işe yarar (kesinti · eczane · duyuru · ilan) · (2) *"Kesinti olunca haber verelim mi?"*
-  açıklaması (Adım 2'nin yumuşak sorusu burada) · (3) "Google ile devam et" / (bayrak açıksa) "E-posta ile devam et".
-- "Görüldü" işareti tercih deposunda yeni bir anahtar (`onboarding.seen`) → `core/preferences/app_preferences.dart`'ın
-  anahtar listesi ve **"neden düşmek güvenli"** gerekçesi güncellenir (§7 madde 85). 🔴 Depo bozukken (bellek içi) tanıtım
-  **döngüye girmemeli** — oturum başına bir kez göster, açılışı kilitleme.
-- Router (`core/router/app_router.dart`): oturumsuz + tanıtım görülmemiş → `/tanitim`; `/tanitim` **izin listesine**
-  girer (KARAR 3, §7 madde 99). Oturum açıkken `/tanitim` → Ana Sayfa.
-- Testler: iki yönlü (ilk açılışta tanıtım **var** · görüldükten sonra **yok**) + bozuk depo döngü yapmaz + golden.
-  `pumpApp` varsayılanı: tanıtım **görülmüş** say (yoksa ~40 ekran testi tanıtıma düşer) — bunu düzenekte tek parametreyle yap.
+**Adım 1 — 🟠 12.24c push kuyruğu** *(A satırındaki ölçümler hazır; ayrıntı `### 12.24c`)*
+- Kesinti bildirimi rutin duyurunun **önüne** geçmeli (öncelik — bugün global FIFO), koşu başına tek parti tavanı (500/dk)
+  gözden geçirilmeli, panoda (`PushCampaignsAdmin`) kuyruk derinliği görünmeli. ⚠️ İkinci bir dispatcher **yazılmaz**
+  (`INotificationDispatcher` tek sahip). Bozma turu: öncelik sırası + tavanın döngüsü + panodaki sayı.
 
-**Adım 2 — 🟠 Açıklamalı bildirim izni (soft-ask)**
-- Bugün: `features/notifications/data/fcm_token_service.dart` → `deviceFcmTokenProvider` izni **girişin hemen ardından,
-  bağlamsız** istiyor (Android 13+'ta iki retten sonra sistem bir daha sormaz → kesinti bildirimi hiç gelmez).
-- Hedef: **izin istemek** ile **jetonu okumak** ayrılır. İzin yalnız açıklama ekranındaki "Bildirimleri aç" ile istenir
-  (tanıtımın 2. sayfası; tanıtımı atlamış/eski kullanıcı için girişten sonra **bir kez** gösterilen açıklama sayfası).
-  Giriş sonrası kayıt yalnız izin **zaten verilmişse** jetonu yollar. Tek sahip: `push_controller.dart` (`pushCoordinatorProvider`).
-- Bildirim sekmesindeki mevcut "izin ver" düğmesi korunur (reddedenin geri dönüş yolu).
-- Testler: izin verilmeden jeton **gönderilmez** · "Bildirimleri aç" → izin + jeton · reddedince uygulama çalışır.
-
-**Adım 3 — 🟠 12.24c push kuyruğu** *(süre kalırsa — A satırındaki ölçümler hazır)*
-- Kesinti bildirimi rutin duyurunun **önüne** geçmeli (öncelik), koşu başına tek parti tavanı (500/dk) gözden geçirilmeli,
-  panoda kuyruk derinliği görünmeli. ⚠️ İkinci bir dispatcher **yazılmaz**.
+**Adım 2 — ⚪ `docs/openapi.json` yenileme** (3 Ara'da eklenen `auth/email/*` uçları şemada yok).
 
 **Sonraki oturumlara kalan (kod):** Y17a **.NET 10 geçişi** (üretim blokajı — ayrı, tam bir oturum) · 12.24e · 12.25 ·
-ileri tarihli kampanya başlarken bildirim (zamanlanmış iş, §7 madde 97'nin bilinen sınırı) · `docs/openapi.json` yenileme
-(3 Ara'da eklenen `auth/email/*` uçları şemada yok).
+ileri tarihli kampanya başlarken bildirim (zamanlanmış iş, §7 madde 97'nin bilinen sınırı).
+📌 Karşılama ekranlarının bıraktığı tek ürün sorusu (kod değil): tanıtım metinleri ve simgeler **yer tutucu kalitesinde** —
+mağaza ekran görüntüleri çekilmeden önce (Y6'dan sonra) bir gözden geçirme yeter.
 **İnsan işleri (paralel, kod değil):** Y1 alan adı → DNS · sunucu · Play Console hesabı · Y20 OAuth + üç SHA-1 · Y6 gerçek
 mahalle/içerik · hukuki metinler · `0c` madde 10 ve **11** (e-posta girişini açmak: SPF/DKIM/DMARC + SMTP + iki bayrak).
 
@@ -272,7 +260,6 @@ penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB gö
 | 🟡 **12.24e — Kalıntılar** | `# 🚧 12.24` | API kökü `Hello KadirliApp .NET 8 API!` (**kimliksiz 200 + İngilizce**; 12.20 bunu panelde kapattı, kilit **yalnız Web projesini** tarıyor) · **1.199 satır ölü üreteç** (`gen_cqrs_phase4.py` · `generate_domain.py`, **0 referans**; 12.20b'nin kilidi **`wwwroot`** ile sınırlı) · 13 derleme uyarısı (`CS0114` gerçek tuzak; `CS8604` **incelendi, hata değil**) · panel doğrulama mesajı **İngilizce** |
 | 🟡 **12.25 — CİHAZ SAATİNE GÜVEN** | `# 🚧 12.25` | 🔬 **31 Ağu 2026'da canlıda görüldü, kök nedeni ÖLÇÜLDÜ: kod DOĞRU, emülatörün saati 10 gün geriydi** (emülatör `2026-08-21`, host `2026-08-31`) → 22 Ağustos tarihli etkinlik kartı **"Yarın"** rozeti taşıyordu. Rapor edilen olay **çevreseldir**; açık kalan şey onun **sınıfı**: cihaz saati bu uygulamada **doğrulanmayan bir girdi** ve yanlış olduğunda projenin imza hasar sınıfını üretiyor — *hata yok, log yok, yalnız kendinden emin yanlış bir cümle*. Kapsam ölçüldü: **33 `DateTime.now()` çağrı yeri**, kullanıcıya görünen göreli zaman **6 modülde**. 🔑 Kaldıraç **zaten boruda ve kullanılmıyor**: `meta.timestamp` her yanıtta geliyor ve `ApiMeta`'ya ayrıştırılıyor, ama **okuyan tek satır yok** (ölçüldü). 🔴 **Karar verilmedi** (eşik ne? sessizce düzelt mi, kullanıcıya söyle mi?) — ⚠️ çevrimdışı mod (12.14 kaydedilenler) sunucuya hiç değmeden çalışmak **zorunda** |
 | **12.8 — Sosyal giriş: mobil** | `### 12.8` · `🚀 0` → Y20 | ✅ **Google ayağı yazıldı (Y19, 3 Ara 2026)**: `LoginScreen` Google öncelikli, telefon yolu **yalnız dev derlemede** (prod'da bağlantı yok **ve** router kapalı), kayıt `socialToken` ile telefonsuz. Canlı doğrulama **Y20**'yi (OAuth istemcileri + üç SHA-1) bekliyor. 🍎 Apple ayağı Apple Developer hesabını bekliyor ve iOS'a geçerken **zorunlu** (App Store 4.8) |
-| 🟠 **Karşılama ekranları + açıklamalı bildirim izni** *(3 Ara 2026 analizi — bu oturuma sığmadı)* | `# ✅ 3 ARA (3. OTURUM) TESLİM` | İlk açılışta tanıtım yok; bildirim izni (Android 13+) Google girişinin **hemen ardından bağlamsız** isteniyor → reddeden bir daha kolay sorulmaz ve kesinti bildirimini hiç almaz. Plan: 2–3 sayfa tanıtım → *"kesinti olunca haber verelim mi?"* açıklaması → sistem izni → giriş. KARAR 3 ile mahalle zaten kayıtta seçiliyor. ⚠️ "Görüldü" işareti tercih deposunda → depo bozukken açılışı **kilitlememeli** (§7 madde 85); yönlendirme yalnız router'ın tek noktasından |
 | 📌 **Hukuki metinlerin GERÇEK içeriği** | 12.16/12.17 notları | 🔴 **Kod işi değil, İNSAN işi** ve yayından önce zorunlu. Zincirin tamamı çalışıyor (12.17 canlı doğrulandı) ama bugün yayında olan metinler **test metnidir** — yerel veritabanında, benim yazdığım örnekler. Gerçek KVKK aydınlatma + açık rıza metnini **hukukçu** yazmalı; kod onu bekliyor, tahmin etmiyor (12.16 kararı: metin **seed edilmez**) |
 
 ### B. Karar bekleyenler (kod değil, tercih)
@@ -8168,3 +8155,51 @@ sayıyordu → `scrollUntilVisible` + `ensureVisible`.
 tutuyor; yakalama da silinince kırmızı) · gelen kutusu dalı **1/1** · e-posta mobil **3/3** · compose kontrolü **1/1**.
 **Sonuç:** `dotnet test` + `flutter analyze` + `flutter test` yeşil (sayılar CLAUDE.md'de). Görünmez sözleşme **96 → 99**.
 
+---
+
+# ✅ 3 ARA (4. OTURUM) TESLİM — karşılama ekranları + açıklamalı bildirim izni
+
+**İstek:** ayağa kaldır → `CLAUDE.md` + `Active_Context.md` üstü + panodaki plan → adımları sırayla, testli + bozma turlu → doküman +
+commit + push. Plan: Adım 1 karşılama ekranları → Adım 2 açıklamalı bildirim izni → Adım 3 12.24c. **1 ve 2 kapandı; 12.24c bu
+oturuma sığmadı** (backend işi, ayrı bir oturumun başı — planın Adım 1'i oldu).
+
+**Adım 1 — karşılama ekranları.** Yeni `mobile/lib/features/onboarding/` (`application/onboarding_controller.dart` ·
+`presentation/onboarding_screen.dart`), rota `/tanitim` (`AppRoutes.onboarding`, `authFlow`'da → oturumluyken Ana Sayfa'ya döner).
+Router: oturumsuz + görülmemiş → `/tanitim` (hukuki metinler **istisna**); `/tanitim` KARAR 3'ün izin listesinde. Sayfalar: ne işe
+yarar · bildirim sorusu (**yalnız gerekiyorsa**: izin verilmişse / push yoksa / daha önce sorulduysa çizilmez — işlevsiz düğme
+olmaz) · Google / (bayrak açıksa) e-posta ile devam. Tanıtım yönlendirmeyi kendisi yapmaz: `markSeen` durumu değiştirir, router karar
+verir. 🔴 İşaret (`onboarding.seen`) **önce bellek içinde** — yazma patlasa da "Atla" döngüye girmez (test: yazmada hata fırlatan
+platform deposu). `app_preferences.dart`'ın anahtar listesi ve "neden düşmek güvenli" gerekçesi 6 → 8 anahtar. `pumpApp`'e
+`onboardingSeen` (varsayılan **true** — ~40 ekran testi tanıtıma düşmesin) ve `pushMessaging` parametreleri.
+
+**Adım 2 — açıklamalı bildirim izni.** `deviceFcmTokenProvider` artık izni **istemiyor**, `currentPermission()`'a bakıyor →
+girişte sistem diyaloğu çıkmıyor. Tek yol `PushCoordinator.enableNotifications({registerToken})`: tanıtım (`false` — oturum yok;
+jeton girişte gider) · giriş sonrası **bir kez** çıkan alt sayfa `NotificationSoftAskGate` (kabukta, `ReconsentGate` deseni — izin
+durumu eşzamansız) · Bildirimler şeridi. İşaret `notifications.softAskShown`, saf karar `shouldShowNotificationSoftAsk`. Metin tek
+kaynakta (`NotificationSoftAskCopy`) ve **yalnız arkasında gönderim olan** kaynakları sayıyor (eczane/ilan yok).
+
+🐛 **Bulunan üç gerçek hata:**
+1. **Bildirimler şeridi yalnız izin istiyordu** → izni girişte reddedip sonra şeritten veren kullanıcının jetonu **hiçbir zaman**
+   sunucuya gitmiyordu (kayıt yalnız girişte ve FCM yenilemesinde). İzin "açık" görünüyor, bildirim gelmiyordu. 11.13'ten beri.
+2. **Açılış yarışı** (yazılırken): koordinatör izin durumunu açılıştan sonra eşzamansız okuyor; tanıtım önce çizilirse durum hâlâ
+   `unavailable` → bildirim sayfası **sessizce atlanırdı**. Ekran artık işletim sistemine kendisi de soruyor ve kullanıcı 1.
+   sayfadan ayrılana kadar kararı güncelliyor.
+3. **Canlı emülatör yakaladı:** izin verildiği an FCM ilk jetonu `onTokenRefresh` ile yayıyor → oturumsuz
+   `POST /v1/notifications/fcm-token` → **401** (API günlüğü). Kural tek sahibe kondu: `FcmTokenService.registerToken` oturum yoksa
+   istek atmaz. Düzeltmeden sonra aynı akış canlıda yeniden koşuldu: 401 yok.
+
+🧪 **Bozma turu 12/12 kırmızı — ikisi eksik test eklendikten sonra:** (9) şeridi yeniden yalnız-izne çevirmek **yeşil kaldı** →
+hatanın kendisi hiçbir testte kilitli değildi, şerit testi yazıldı; (5) yarış düzeltmesini silmek **yeşil kaldı** → test
+`unavailable`'ın "henüz okunmadı" sayılmasını ölçüyordu, yeniden sormayı değil; yeniden sormanın asıl işi **ters yön** (izin aslında
+verilmiş ama geç okunmuş → gereksiz sayfa kalkar) ve o yön için test yazıldı. İki savunma birlikte bozulunca kırmızı (5b + 5, projenin
+*"iki bağımsız sebep koruyorsa hangisini tuttuğunu ölç"* dersi). Diğerleri: markSeen sırası · girişte izin isteme · enable'ın jeton
+göndermemesi · router kuralı · kapının işaretlememesi · `unavailable`'da sorma · hukuki metin istisnası · oturum kontrolü.
+🐛 Kendi hatam: `sed` golden yüksekliğini değiştirirken **komşu testin** (`IntercityRouteCard`) aynı satırını da değiştirdi →
+golden %100 farkla kırmızı; PNG'ler incelenip sebep bulundu, referans görüntüye dokunulmadı.
+
+📱 **Canlı (Pixel_9, `pm clear` ile taze kurulum):** tanıtım → bildirim sayfası → "Bildirimleri aç" → sistem diyaloğu **yalnız düğmeyle**
+→ izin → giriş sayfası → e-posta + kod → kayıt → `fcm-token` **200** ve giriş sonrası soru **tekrar çıkmadı** → uygulamayı öldürüp
+açınca tanıtım **yok**, doğrudan Giriş. Golden `onboarding_pages` (360 dp × 1.0/1.4, açık/koyu) gözle incelendi.
+
+**Sayılar:** mobil **944 → 969** · `flutter analyze` temiz · backend kodu değişmedi; `dotnet test` **1448/1449** — tek kırmızı `ArchitectureDocTests.EveryMobileFeatureFolder_IsMentionedInTheModuleInventory`: yeni `onboarding/` klasörü ARCHITECTURE.md envanterinde yoktu (kilit tam işini yaptı) → satır eklendi, doküman testleri yeniden koşuldu **8/8** ·
+görünmez sözleşme **99 → 100** (§7 madde 100).

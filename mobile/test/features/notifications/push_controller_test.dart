@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/core/network/network.dart';
@@ -8,89 +6,27 @@ import 'package:kadirli_app/features/notifications/application/push_controller.d
 import 'package:kadirli_app/features/notifications/data/fcm_token_service.dart';
 
 import '../../core/network/fake_http_adapter.dart';
+import '../../helpers/fake_push_messaging.dart';
 import '../../helpers/pump_app.dart';
-
-/// Push borusu (11.13): izin → token kaydı → mesaj yönlendirmesi.
-///
-/// 🔑 Firebase'e hiç dokunulmuyor: tüm mantık [PushMessaging] arayüzüne bağlı
-/// olduğu için sahte bir sağlayıcıyla test edilebiliyor. **11.14'ün dersi
-/// (bayrakla kapatılmış kod yolu = test edilmemiş kod yolu) burada bilinçli
-/// olarak uygulandı** — `FcmPushService` sunucuda tam bu yüzden bozuk kalmıştı.
-class FakePushMessaging implements PushMessaging {
-  FakePushMessaging({
-    this.available = true,
-    this.permission = PushPermission.granted,
-    this.token = 'FAKE-TOKEN',
-    this.initial,
-  });
-
-  final bool available;
-  PushPermission permission;
-  String? token;
-  PushPayload? initial;
-
-  int requestPermissionCalls = 0;
-  int getTokenCalls = 0;
-  bool initialConsumed = false;
-
-  final foreground = StreamController<PushPayload>.broadcast();
-  final opened = StreamController<PushPayload>.broadcast();
-  final tokenRefresh = StreamController<String>.broadcast();
-
-  @override
-  bool get isAvailable => available;
-
-  @override
-  Future<PushPermission> requestPermission() async {
-    requestPermissionCalls++;
-    return permission;
-  }
-
-  @override
-  Future<PushPermission> currentPermission() async => permission;
-
-  @override
-  Future<String?> getToken() async {
-    getTokenCalls++;
-    return token;
-  }
-
-  @override
-  Stream<PushPayload> get onForegroundMessage => foreground.stream;
-
-  @override
-  Stream<PushPayload> get onMessageOpenedApp => opened.stream;
-
-  @override
-  Stream<String> get onTokenRefresh => tokenRefresh.stream;
-
-  @override
-  Future<PushPayload?> initialMessage() async {
-    if (initialConsumed) return null;
-    initialConsumed = true;
-    return initial;
-  }
-
-  void dispose() {
-    foreground.close();
-    opened.close();
-    tokenRefresh.close();
-  }
-}
 
 void main() {
   const guid = '3f0d0a1e-6a4c-4c7e-9f1a-2b3c4d5e6f70';
 
   ProviderContainer makeContainer(
     FakePushMessaging messaging,
-    FakeHttpAdapter adapter,
-  ) {
+    FakeHttpAdapter adapter, {
+    bool signedIn = true,
+  }) {
+    final store = signedIn
+        ? InMemoryTokenStore(accessToken: 'ACCESS', refreshToken: 'REFRESH')
+        : InMemoryTokenStore();
     final container = ProviderContainer(
       overrides: [
         pushMessagingProvider.overrideWithValue(messaging),
+        tokenStoreProvider.overrideWithValue(store),
         dioProvider.overrideWith(
           (ref) => DioClient.create(
-            tokenStore: InMemoryTokenStore(accessToken: 'ACCESS'),
+            tokenStore: store,
             adapter: adapter,
             onSessionExpired: () {},
           ),
@@ -117,32 +53,28 @@ void main() {
     ),
   });
 
-  group('deviceFcmTokenProvider (11.3 stub → 11.13 gerçek)', () {
-    test('izin verilirse token döner', () async {
+  group('deviceFcmTokenProvider — 3 Ara 2026: izin İSTEMEZ, yalnız bakar', () {
+    test('izin zaten verilmişse token döner ve izin diyaloğu AÇILMAZ', () async {
       final messaging = FakePushMessaging();
       final container = makeContainer(messaging, okAdapter());
 
       final token = await container.read(deviceFcmTokenProvider)();
 
       expect(token, 'FAKE-TOKEN');
-      expect(messaging.requestPermissionCalls, 1);
       expect(
-        messaging.getTokenCalls,
-        1,
-        reason: 'token izinden SONRA istenmeli',
+        messaging.requestPermissionCalls,
+        0,
+        reason: 'girişte bağlamsız izin istemek Android 13+ iki ret kuralını yakar',
       );
     });
 
-    test('izin reddedilirse token istenmez', () async {
+    test('izin verilmemişse ne izin istenir ne token okunur', () async {
       final messaging = FakePushMessaging(permission: PushPermission.denied);
       final container = makeContainer(messaging, okAdapter());
 
       expect(await container.read(deviceFcmTokenProvider)(), isNull);
-      expect(
-        messaging.getTokenCalls,
-        0,
-        reason: 'izinsiz token almanın anlamı yok',
-      );
+      expect(messaging.requestPermissionCalls, 0);
+      expect(messaging.getTokenCalls, 0, reason: 'izinsiz token almanın anlamı yok');
     });
 
     test('sağlayıcı yoksa izin bile istenmez (no-op derleme)', () async {
@@ -154,7 +86,90 @@ void main() {
     });
   });
 
+  group('PushCoordinator.enableNotifications — "Bildirimleri aç"ın tek yolu', () {
+    test('izin verilirse oturum açıkken jeton HEMEN sunucuya gider', () async {
+      final messaging = FakePushMessaging(permission: PushPermission.denied)
+        ..permissionAfterRequest = PushPermission.granted;
+      final adapter = okAdapter();
+      final container = makeContainer(messaging, adapter);
+
+      final result = await container
+          .read(pushCoordinatorProvider)
+          .enableNotifications(registerToken: true);
+
+      expect(result, PushPermission.granted);
+      expect(messaging.requestPermissionCalls, 1);
+      expect(container.read(pushPermissionProvider), PushPermission.granted);
+      final request = adapter.lastOf('/v1/notifications/fcm-token');
+      expect(
+        request,
+        isNotNull,
+        reason: 'şeritten izin veren kullanıcının jetonu eskiden HİÇ gönderilmiyordu',
+      );
+      expect((request!.data as Map)['token'], 'FAKE-TOKEN');
+    });
+
+    test('oturum yokken (tanıtım) izin istenir ama jeton gönderilmez', () async {
+      final messaging = FakePushMessaging(permission: PushPermission.denied)
+        ..permissionAfterRequest = PushPermission.granted;
+      final adapter = okAdapter();
+      final container = makeContainer(messaging, adapter, signedIn: false);
+
+      await container
+          .read(pushCoordinatorProvider)
+          .enableNotifications(registerToken: false);
+
+      expect(messaging.requestPermissionCalls, 1);
+      expect(adapter.countOf('/v1/notifications/fcm-token'), 0);
+
+      // …ve girişte (oturum kaydedildikten sonra — `_startSession` sırası)
+      // `registerAfterLogin` verilmiş izni görüp jetonu yollar.
+      await container
+          .read(tokenStoreProvider)
+          .save(accessToken: 'ACCESS', refreshToken: 'REFRESH');
+      await container.read(fcmTokenServiceProvider).registerAfterLogin();
+      expect(adapter.countOf('/v1/notifications/fcm-token'), 1);
+    });
+
+    test('reddedilirse jeton gönderilmez ve hata fırlamaz', () async {
+      final messaging = FakePushMessaging(permission: PushPermission.denied);
+      final adapter = okAdapter();
+      final container = makeContainer(messaging, adapter);
+
+      final result = await container
+          .read(pushCoordinatorProvider)
+          .enableNotifications(registerToken: true);
+
+      expect(result, PushPermission.denied);
+      expect(messaging.getTokenCalls, 0);
+      expect(adapter.countOf('/v1/notifications/fcm-token'), 0);
+    });
+  });
+
   group('FcmTokenService', () {
+    test('izin verilmemişken giriş jeton GÖNDERMEZ ve izin İSTEMEZ', () async {
+      final messaging = FakePushMessaging(permission: PushPermission.denied);
+      final adapter = okAdapter();
+      final container = makeContainer(messaging, adapter);
+
+      await container.read(fcmTokenServiceProvider).registerAfterLogin();
+
+      expect(adapter.countOf('/v1/notifications/fcm-token'), 0);
+      expect(messaging.requestPermissionCalls, 0);
+    });
+
+    test('oturum YOKKEN jeton yenilemesi sunucuya gitmez (canlı 401 bulgusu)', () async {
+      final messaging = FakePushMessaging();
+      final adapter = okAdapter();
+      final container = makeContainer(messaging, adapter, signedIn: false);
+
+      await container.read(pushCoordinatorProvider).start();
+      messaging.tokenRefresh.add('ILK-TOKEN');
+      await container.read(fcmTokenServiceProvider).registerToken('ILK-TOKEN');
+
+      expect(adapter.countOf('/v1/notifications/fcm-token'), 0);
+    });
+
     test('token varsa uca gönderilir', () async {
       final messaging = FakePushMessaging();
       final adapter = okAdapter();

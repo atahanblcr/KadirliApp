@@ -4,6 +4,7 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/features/auth/presentation/widgets/google_sign_in_button.dart';
 import 'package:kadirli_app/features/ads/data/models/ad_summary.dart';
@@ -24,7 +25,9 @@ import 'package:kadirli_app/features/news/presentation/widgets/news_body.dart';
 import 'package:kadirli_app/features/news/presentation/widgets/news_card.dart';
 import 'package:kadirli_app/features/news/presentation/widgets/news_featured_card.dart';
 import 'package:kadirli_app/features/notifications/data/models/app_notification.dart';
+import 'package:kadirli_app/features/notifications/presentation/widgets/notification_soft_ask.dart';
 import 'package:kadirli_app/features/notifications/presentation/widgets/notification_tile.dart';
+import 'package:kadirli_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:kadirli_app/features/pharmacies/presentation/widgets/pharmacy_tile.dart';
 import 'package:kadirli_app/features/transport/data/models/intercity_route.dart';
 import 'package:kadirli_app/features/transport/presentation/widgets/intercity_route_card.dart';
@@ -585,5 +588,30 @@ void main() {
       ],
     );
   });
-}
 
+  // 3 Ara 2026 (4. oturum): karşılama ekranları. Tam ekran DEĞİL (kapsam kararı:
+  // bileşen) — sayfanın içeriği ve izin paneli 360 dp × 1.4 yazıda.
+  testWidgets('OnboardingSlide + NotificationSoftAskPanel — tanıtım sayfaları', (tester) async {
+    await expectGoldenSheet(
+      tester,
+      name: 'onboarding_pages',
+      height: 1450,
+      scenarios: [
+        const GoldenScenario(
+          'tanıtım slaytı',
+          OnboardingSlide(
+            icon: Icons.location_city_rounded,
+            title: 'Kadirli cebinizde',
+            body:
+                'Elektrik kesintileri, nöbetçi eczaneler, duyurular, ilanlar, '
+                'etkinlikler ve şehir rehberi tek uygulamada.',
+          ),
+        ),
+        GoldenScenario(
+          'bildirim izni',
+          NotificationSoftAskPanel(onEnable: () {}, onLater: () {}),
+        ),
+      ],
+    );
+  });
+}

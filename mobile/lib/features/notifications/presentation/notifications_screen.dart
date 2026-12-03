@@ -200,7 +200,11 @@ class _PushPermissionNoticeState extends ConsumerState<_PushPermissionNotice> {
   }
 
   Future<void> _requestPermission() async {
-    final result = await ref.read(pushCoordinatorProvider).requestPermission();
+    // 3 Ara 2026: izin + jeton kaydı birlikte — yalnız izin istemek jetonu
+    // sunucuya göndermiyordu (bkz. PushCoordinator.enableNotifications).
+    final result = await ref
+        .read(pushCoordinatorProvider)
+        .enableNotifications(registerToken: true);
     if (!mounted || result == PushPermission.granted) return;
     setState(() => _refusedAfterAsking = true);
   }

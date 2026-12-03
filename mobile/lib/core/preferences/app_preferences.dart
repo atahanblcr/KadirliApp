@@ -5,10 +5,11 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 /// Tercih deposunun (`shared_preferences`) **tek sahibi** — Faz 12.23.
 ///
-/// Depoda bugün altı anahtar var ve hepsi *küçük yerel durum*: tema
+/// Depoda bugün sekiz anahtar var ve hepsi *küçük yerel durum*: tema
 /// (`settings.themeMode`), okuma boyutu (`news.textScale`), profil önbelleği (`auth.cachedUser`), ilan taslağı
 /// (`ads.draft`), son aranan taksiciler (`taxis.recentCalls`), kaydedilen
-/// haberler (`news.saved`). **Oturum jetonları burada DEĞİL** —
+/// haberler (`news.saved`), tanıtım görüldü (`onboarding.seen`) ve bildirim
+/// izni soruldu (`notifications.softAskShown`) — son ikisi 3 Ara 2026. **Oturum jetonları burada DEĞİL** —
 /// `flutter_secure_storage` (bkz. `core/network/token_store.dart`).
 ///
 /// 🔴 **Depo açılamazsa uygulama AÇILMAYA DEVAM EDER.** 12.23 öncesinde
@@ -21,10 +22,14 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 /// gelmez"*); burası onun tercih deposundaki aynası.
 ///
 /// 🔑 **Bellek içine düşmek neden GÜVENLİ — anahtarların yokluğu tek tek
-/// sayıldı (KARAR 3 ile misafir tercihi kalktı → altı):** tema ve okuma boyutu
+/// sayıldı (KARAR 3 ile misafir tercihi kalktı → altı; 3 Ara 2026'da iki
+/// işaret eklendi → sekiz):** tema ve okuma boyutu
 /// varsayılana döner, `auth.cachedUser` boş kalır ama **oturum düşmez** — jetonlar ayrı depoda ve
 /// `AuthController.bootstrap` yine `hasSession()`'a bakar; taslak, son
-/// taksiciler ve kaydedilenler boş görünür. Hiçbiri bir şeyi *yanlış* yapmaz,
+/// taksiciler ve kaydedilenler boş görünür. Tanıtım ve bildirim sorusu
+/// **bir kez daha** görünür — ama oturum başına en fazla bir kez: iki işaret de
+/// önce bellek içinde tutulur (`OnboardingSeen` · `NotificationSoftAskShown`),
+/// yani bozuk depoda "Atla" bir döngüye dönmez ve açılış kilitlenmez. Hiçbiri bir şeyi *yanlış* yapmaz,
 /// yalnız *unutur*. Buna karşılık açılmayan bir uygulamanın kullanıcıya
 /// söyleyeceği hiçbir şey yoktur.
 ///

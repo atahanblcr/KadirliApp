@@ -386,10 +386,21 @@ ikincisi; kural kısmi unique indekste; §7 madde 97). Bildirim listesinin "hede
 `Auth:Email:Enabled` + mobilde `EMAIL_LOGIN` — **ikisi de prod'da kapalı**; alan adı + SPF/DKIM + SMTP hazır olunca açılır
 (guard Production'da Dev posta / DevMode ile açılışı durdurur). 🐛 `ProductionStackTests`'in e-posta çapası kontrolü düz
 `"Email__"` arıyordu ve giriş bayrağını (`Auth__Email__Enabled`) yanlışlıkla yakaladı → anahtar **başına** bakacak şekilde
-daraltıldı ve gerçek ihlali hâlâ yakaladığı ölçüldü. ⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki
-`⏭️ SONRAKİ OTURUMUN PLANI`** (karşılama ekranları → açıklamalı bildirim izni → 12.24c; adım adım, dosya adlarıyla).
+daraltıldı ve gerçek ihlali hâlâ yakaladığı ölçüldü.
 
-**1449 backend + 944 mobil test, 99 görünmez sözleşme.**
+**✅ 3 Ara 2026 (dördüncü oturum) — karşılama ekranları + açıklamalı bildirim izni.** Oturumsuz + tanıtımı görmemiş
+kullanıcı artık `/tanitim`'e gider (`features/onboarding/`: ne işe yarar · *"Kesinti olunca haber verelim mi?"* · Google/e-posta
+ile devam). 🔴 **İzin istemek ≠ jeton okumak:** giriş sonrası kayıt izni artık **istemiyor, yalnız bakıyor**; izin yalnız
+açıklamalı ekrandaki "Bildirimleri aç" ile isteniyor (`PushCoordinator.enableNotifications` — tek yol) ve tanıtımda sorulmamış
+kullanıcıya girişten sonra **bir kez** soruluyor (`NotificationSoftAskGate`). "Görüldü"/"soruldu" işaretleri **önce bellek içinde**
+(bozuk depoda döngü yok, §7 madde 85). 🐛 Üç gerçek hata: Bildirimler şeridinden izin veren kullanıcının jetonu **hiç
+gönderilmiyordu** · tanıtım izin durumu okunmadan çizilirse bildirim sayfası **sessizce atlanırdı** (yarış) · 🐛 **canlı emülatör**:
+izin verildiği an FCM ilk jetonu yayıyor ve oturumsuz `POST /fcm-token` → **401** (artık `FcmTokenService` oturum yoksa istek
+atmıyor). Bozma turu **12/12 — ikisi eksik test eklendikten sonra** (şerit hiç kilitli değildi; yarış testi yanlış savunmayı
+ölçüyordu). Görünmez sözleşme **99 → 100**. ⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki
+`⏭️ SONRAKİ OTURUMUN PLANI`** (12.24c push kuyruğu; adım adım).
+
+**1449 backend + 969 mobil test, 100 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** *(3 Ara: Gün 4 ile koddaki 🔴/🟠 kalemler bitti — kalan insan işi)* — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -451,6 +462,12 @@ gerekir; modül değilse **rolsüz** `[Authorize]` yaz.
 ⚠️ **Mobilde yeni bir ekran/rota eklerken** (KARAR 3): oturumsuz kullanıcıya açılması gerekiyorsa
 `app_router.dart`'taki **izin listesine** gerekçeyle ekle — liste bilerek dar (giriş akışı + hukuki metinler);
 eklemezsen ekran oturumsuzken **kapalı** doğar (doğru varsayılan). Ekran testleri artık `pumpApp(signedIn: true)` ile koşar.
+`/tanitim` de listede (oturumsuz + tanıtım görülmemişse ilk ekran); `pumpApp` tanıtımı varsayılan olarak **görülmüş** sayar —
+ilk açılışı ölçen test `onboardingSeen: false` verir.
+⚠️ **Bildirim iznini başka bir yerden istemek gerekirse** `PushCoordinator.enableNotifications`'ı çağır (§7 madde 100) —
+`requestPermission`'ı doğrudan çağıran düğme izni alır ama oturum varken **jetonu göndermez** (12.24 öncesi şeridin hatası).
+Girişte izin **istenmez**. Tercih deposuna "bir kez göster" türünde yeni bir işaret yazarsan durumu **önce bellek içinde** tut
+(`OnboardingSeen` deseni) — diskten türetilen işaret bozuk depoda döngü üretir.
 ⚠️ **Yeni bir bildirim kaynağı ya da tercih anahtarı eklerken** üç yer birlikte değişir: `PushPreferenceTopics` (eksen) ·
 mobil `NotificationTopic` (anahtar yalnız arkasında gönderim varsa çizilir) · `GetMyNotificationsQuery`'nin "hedefi yaşayan"
 süzgecine **dal** (yoksa bildirim ölü bağlantı olarak listede kalır). Yayın anında giden bir kaynaksa `PublicationNotifier`'a ekle ve
@@ -574,7 +591,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (99 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (100 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -582,7 +599,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 99 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 100 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -654,7 +671,9 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 **96** → `Integration/Legal/PublicPagesTests.cs` + `Unit/Deploy/ProductionStackTests.cs` (adres dört dosyada) + `Unit/Api/ProductionReadinessGuardTests.cs`,
 **97** → `Integration/Panel/PublicationNotificationTests.cs` (MediatR üzerinden · `pg_indexes` · gelen kutusu süzgeci),
 **98** → `Integration/Auth/EmailLoginTests.cs` + `Unit/Application/Auth/EmailAddressesTests.cs` + `Unit/Api/ProductionReadinessGuardTests.cs` + `mobile/test/features/auth/email_login_test.dart`,
-**99 istemci tarafı** → `mobile/test/features/auth/login_flow_widget_test.dart` (**iki yönlü**: 10 adres → Giriş **ve** `/yasal` açık).
+**99 istemci tarafı** → `mobile/test/features/auth/login_flow_widget_test.dart` (**iki yönlü**: 10 adres → Giriş **ve** `/yasal` açık),
+**100 istemci tarafı** → `mobile/test/features/onboarding/onboarding_test.dart` (**iki yönlü**: tanıtım var/yok + yarışın iki yönü) +
+`mobile/test/features/notifications/{push_controller_test,notification_soft_ask_test}.dart`.
 
 ## Değişmez kurallar
 

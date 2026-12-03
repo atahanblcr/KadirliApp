@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/legal/presentation/widgets/reconsent_gate.dart';
 import '../../features/notifications/application/unread_count_provider.dart';
+import '../../features/notifications/presentation/widgets/notification_soft_ask.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -42,7 +43,9 @@ class AppShell extends ConsumerWidget {
       // 12.17: yeniden onay kapısı. Kabuğu sarıyor çünkü `GoRouter.redirect`
       // eşzamanlı çalışıyor, rıza durumu ise bir ağ isteğinin sonucu —
       // redirect'e taşımak ya açılışı kilitler ya da ikinci bir sahip üretir.
-      body: ReconsentGate(child: navigationShell),
+      // 3 Ara 2026 (4. oturum): açıklamalı bildirim izni — tanıtımda sorulmamış
+      // kullanıcıya girişten sonra BİR KEZ (aynı gerekçe: izin durumu eşzamansız).
+      body: ReconsentGate(child: NotificationSoftAskGate(child: navigationShell)),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: theme.palette.border)),

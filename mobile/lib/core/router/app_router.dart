@@ -38,6 +38,8 @@ import '../../features/legal/presentation/legal_documents_screen.dart';
 import '../../features/legal/presentation/legal_version_screen.dart';
 import '../../features/legal/presentation/reconsent_screen.dart';
 import '../../features/news/presentation/news_detail_screen.dart';
+import '../../features/onboarding/application/onboarding_controller.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/news/presentation/news_screen.dart';
 import '../../features/news/presentation/saved_news_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
@@ -74,6 +76,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   // (`sessionExpiredProvider` → AuthController → burası).
   final refreshSignal = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => refreshSignal.value++);
+  // Tanıtım "görüldü" olunca da (Atla / giriş düğmesi) karar yeniden verilir.
+  ref.listen(onboardingSeenProvider, (_, _) => refreshSignal.value++);
   ref.onDispose(refreshSignal.dispose);
 
   final router = GoRouter(
@@ -155,6 +159,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.splash,
         name: 'splash',
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -517,6 +526,13 @@ String? _redirect(Ref ref, String location) {
   if (location == AppRoutes.otpVerify && !ref.read(otpFlowProvider).codeSent) {
     return AppRoutes.login;
   }
+  // 3 Ara 2026 (4. oturum): tanıtımı görmemiş oturumsuz kullanıcı önce
+  // tanıtıma gider. Hukuki metinler istisna (tanıtımdan "oku" bağlantısı ve
+  // mağaza şartı). 🔴 "Görüldü" bellek içinde önce işaretlenir
+  // (`OnboardingSeen.markSeen`) → bozuk tercih deposunda bile döngü olmaz.
+  if (!ref.read(onboardingSeenProvider) && !AppRoutes.isLegalReading(location)) {
+    return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+  }
   // 🔴 KARAR 3 (kullanıcı, 3 Ara 2026) — MİSAFİR GEZİNME YOK. Oturumsuz kullanıcı
   // yalnız giriş akışını ve hukuki metinleri görür; geri kalan HER adres Giriş'e
   // döner. Liste bir İZİN listesidir (yasak listesi değil): yarın eklenen bir
@@ -527,6 +543,7 @@ String? _redirect(Ref ref, String location) {
   // bildirimi şehrin bir kısmına sessizce hiç gitmezdi. Hukuki metinler açık
   // kalmak ZORUNDA: kayıt akışındaki "oku" bağlantısı onlara gider (12.17).
   if (location == AppRoutes.login ||
+      location == AppRoutes.onboarding ||
       location == AppRoutes.emailLogin ||
       AppRoutes.phoneFlow.contains(location) ||
       AppRoutes.isLegalReading(location)) {

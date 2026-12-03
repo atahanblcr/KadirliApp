@@ -90,13 +90,34 @@ class PushCoordinator {
 
   /// Kullanıcıdan bildirim izni ister ve sonucu yayınlar.
   ///
-  /// Android 13+ ve iOS'ta izin **kullanıcı bir şey beklerken** istenmeli;
-  /// bu yüzden açılışta değil, oturum açıldığında ya da kullanıcı Bildirimler
-  /// ekranındaki şeride dokunduğunda çağrılır.
+  /// ⚠️ Doğrudan çağırmayın — [enableNotifications] kullanın: yalnız izin
+  /// istemek oturum açıkken **jetonu sunucuya göndermez** ve push yine gelmez.
   Future<PushPermission> requestPermission() async {
     final result = await _messaging.requestPermission();
     if (!_ref.mounted) return result;
     _ref.read(pushPermissionProvider.notifier).set(result);
+    return result;
+  }
+
+  /// 🔑 **"Bildirimleri aç" düğmelerinin tek yolu** (3 Ara 2026, 4. oturum).
+  ///
+  /// İzin ister; verildiyse ve [registerToken] açıksa (oturum varsa) cihaz
+  /// jetonunu hemen sunucuya bağlar. Üç çağıran: tanıtımın 2. sayfası (oturum
+  /// **yok** → `registerToken: false`; jeton girişte gönderilir), girişten
+  /// sonra bir kez çıkan açıklama sayfası ve Bildirimler sekmesindeki şerit.
+  ///
+  /// 🐛 Bu metot yazılırken bulunan hata: şerit eskiden yalnız
+  /// [requestPermission] çağırıyordu. Girişte izni reddedip sonra şeritten
+  /// veren kullanıcının jetonu **hiçbir zaman** sunucuya gitmiyordu (kayıt
+  /// yalnız girişte ve FCM'in kendiliğinden yenilemesinde yapılıyordu) —
+  /// izin "açık" görünüyor, bildirim yine gelmiyordu.
+  Future<PushPermission> enableNotifications({
+    required bool registerToken,
+  }) async {
+    final result = await requestPermission();
+    if (result == PushPermission.granted && registerToken && _ref.mounted) {
+      await _ref.read(fcmTokenServiceProvider).registerAfterLogin();
+    }
     return result;
   }
 
