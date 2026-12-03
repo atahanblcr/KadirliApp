@@ -80,7 +80,7 @@ void main() {
     expect(await store.hasSession(), isFalse);
     expect(adapter.countOf('/v1/auth/logout'), 0);
 
-    expect(find.text('Telefonunuzla giriş yapın'), findsOneWidget);
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
     expect(find.textContaining('Hesabınız silindi'), findsOneWidget);
     // ⚠️ Silme ekranı yığından TAMAMEN kalkmalı: redirect yalnız altındaki
     // konumu değiştirdiği için ekran üstte kalıp sonsuz spinner gösteriyordu

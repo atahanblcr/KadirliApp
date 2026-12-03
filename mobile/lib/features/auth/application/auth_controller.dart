@@ -12,6 +12,7 @@ import '../../notifications/data/fcm_token_service.dart';
 import '../data/auth_repository.dart';
 import '../data/models/auth_tokens.dart';
 import '../data/models/current_user.dart';
+import '../data/models/social_login_result.dart';
 import '../data/models/verify_otp_result.dart';
 import 'auth_state.dart';
 
@@ -139,6 +140,25 @@ class AuthController extends Notifier<AuthState> {
     await _startSession(tokens);
   }
 
+  /// `POST /v1/auth/social` sonucunu oturuma dönüştürür (Y19) — OTP'nin aynası.
+  ///
+  /// Yeni kullanıcıda kayıt ekranına geçilir (`socialToken` bellekte, telefon
+  /// YOK); kayıtlı kullanıcıda token'lar saklanıp profil çekilir.
+  Future<void> completeSocialSignIn(SocialLoginResult result) async {
+    if (result.isNewUser) {
+      final socialToken = result.socialToken;
+      if (socialToken == null || socialToken.isEmpty) {
+        throw ApiException.unexpectedResponse(cause: 'socialToken boş geldi');
+      }
+      state = AuthState.registering(socialToken: socialToken, email: result.prefill?.email);
+      return;
+    }
+
+    final tokens = result.tokens;
+    if (tokens == null) throw ApiException.unexpectedResponse(cause: 'token çifti boş geldi');
+    await _startSession(tokens);
+  }
+
   /// Kayıt ekranının çağırdığı son adım. Hata (kullanıcı adı çakışması vb.)
   /// çağırana fırlatılır — alan altında gösterilir.
   Future<void> completeRegistration({
@@ -154,6 +174,7 @@ class AuthController extends Notifier<AuthState> {
 
     final tokens = await _repository.register(
       tempToken: current.tempToken,
+      socialToken: current.socialToken,
       username: username,
       primaryNeighborhoodId: neighborhoodId,
       age: age,
@@ -162,7 +183,7 @@ class AuthController extends Notifier<AuthState> {
     await _startSession(tokens);
   }
 
-  /// Kayıt ekranından geri dönüş (numarayı değiştir / vazgeç).
+  /// Kayıt ekranından geri dönüş (numarayı/hesabı değiştir / vazgeç).
   void cancelRegistration() {
     if (state is AuthRegistering) state = const AuthState.anonymous();
   }

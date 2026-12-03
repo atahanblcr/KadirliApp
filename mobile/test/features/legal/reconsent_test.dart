@@ -200,16 +200,13 @@ void main() {
           legalDocumentBody(type: 'acik_riza', title: 'Açık Rıza Metni'),
         ),
       ),
-      '/v1/auth/login': (_) async => jsonResponse(
-        successEnvelope({
-          'message': 'OTP gönderildi',
-          'expiresIn': 300,
-          'retryAfter': 60,
-          'otp': '123456',
-        }),
-      ),
-      '/v1/auth/verify-otp': (_) async =>
-          jsonResponse(successEnvelope({'isNewUser': true, 'tempToken': 'TEMP'})),
+      '/v1/auth/social': (_) async => jsonResponse(
+      successEnvelope({
+        'isNewUser': true,
+        'socialToken': 'SOCIAL',
+        'prefill': {'provider': 'google', 'email': 'yeni@ornek.com', 'displayName': 'Yeni Komşu'},
+      }),
+    ),
       '/v1/neighborhoods': (_) async => jsonResponse(successEnvelope(const [])),
     });
 
@@ -218,10 +215,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     final container = await pumpApp(tester, adapter: adapter);
-    await tester.enterText(find.byType(TextField), '5339990001');
-    await tester.tap(find.text('Kod Gönder'));
-    await settleApp(tester);
-    await tester.tap(find.text('Doğrula'));
+    // Y19: kayıt akışına artık Google ile girilir (gerçek yol).
+    await tester.tap(find.text('Google ile devam et'));
     await settleApp(tester);
 
     // Kayıt akışındayız; metin ekranına gidiliyor.
@@ -229,7 +224,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Kayıt ekranına geri fırlatılmadık.
-    expect(find.text('Numaranız doğrulandı 🎉'), findsNothing);
+    expect(find.text('Google hesabınız doğrulandı 🎉'), findsNothing);
     expect(find.textContaining('Sürüm 1'), findsOneWidget);
   });
 }

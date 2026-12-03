@@ -356,7 +356,15 @@ telefon açıkken → 🔑 **API artık `Production`'da AÇILABİLİYOR** (telef
 (kalıcı kilit — 12.7'nin "telefon çıpa" gerekçesi çökmüştü) → 409; panelde telefonsuz kullanıcı
 düzenlenemiyordu / ikincisi benzersiz indekste patlardı → boş = NULL.
 
-**1376 backend + 924 mobil test, 90 görünmez sözleşme.**
+**✅ PLAY GÜN 3 (Y19 · yığının kodu · Y9) bitti (3 Ara 2026).** **Y19** mobil Google girişi: `/giris` Google öncelikli,
+telefon+OTP **yalnız dev'de** (prod'da bağlantı yok **ve** router kapalı), prod AAB `GOOGLE_SERVER_CLIENT_ID`'siz
+**derlenmez**; canlı Google girişi Y20'yi bekliyor. 🐛 **Gerçek hata:** Hangfire **iki süreçte** koşuyordu → panelde
+`Email:Provider=Dev` iken şüpheli giriş uyarısı **kalıcı olarak kayboluyordu** → işler artık **yalnız API**'de
+(`AddInfrastructure(runsBackgroundJobs)`); düzeltmenin panel sağlığını 503'e düşürdüğünü **canlı yığın** yakaladı
+(`HangfireClientInitializer`). Yığın: Caddy TLS · sabit alt ağ = güvenilen vekil ağı (Y4) · FCM (Y3) · SMTP çapası (Y14) ·
+panel DataProtection anahtarları kalıcı (12.24d) · yönetim yüzeyleri loopback — **yerelde ayağa kaldırılıp iki yönlü ölçüldü**.
+
+**1392 backend + 941 mobil test, 93 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -364,9 +372,9 @@ maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔑 **Aynı 
 **KARAR 1** — SMS'li giriş **kapanıyor**, vatandaş girişi **Google ile** (iOS'ta + Apple; 12.7'nin
 *"telefon çıpa"* kararı bilerek geri alındı, §7 madde 70 tersine döner; backend OTP'si **silinmez,
 bayrakla kapanır**) · **KARAR 2** — vefat ilanını **yalnız yönetim** yayınlar, vatandaşın
-`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y10 · Y11 · Y12 · Y18 · Y21 kapandı): **Y1** `kadirli.app` alan adı **kayıtlı değil** ·
-**Y3** yığında push bağlı değil · **Y4** vekil ağı · **Y6** gerçek mahalle listesi · **Y19–Y20**
-Google ile giriş (mobil · OAuth + **üç SHA-1**) · yedek + TLS.
+`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y3 · Y4 · Y9 · Y10 · Y11 · Y12 · Y14 · Y18 · Y19 · Y21 · TLS kodu · DataProtection kapandı):
+**Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y6** gerçek mahalle listesi · **Y20** OAuth + **üç SHA-1** ·
+🔴 **yedek** (+ bir kez geri yükleme denemesi) · Y8 sayfaları · sunucu + DNS.
 Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar bekliyor.
 
 **⏭️ Sırada (Play hedefinden sonra — 12.8'in Google ayağı artık Play hedefinin içinde, Y19):** 12.8 sosyal
@@ -415,6 +423,12 @@ Gerçekten anonim olması gerekiyorsa `[AllowAnonymous]` **ve** `PanelAuthentica
 `AnonymousActions` listesine **gerekçeli** bir satır şart. ⚠️ `[Authorize]`'a **rol listesi**
 yazmak *"bu bir modül ekranıdır"* demektir → `[PanelPermission]` + menü satırı + matris anahtarı
 gerekir; modül değilse **rolsüz** `[Authorize]` yaz.
+⚠️ **Arka plan işi (Hangfire) yalnız API sürecinde koşar** (§7 madde 91): panel yalnız **kuyruğa atar**. Yeni bir iş bir
+ayara (e-posta, push, dış servis) dayanıyorsa o ayar **API'ye** geçmeli; panele de gerekiyorsa (panelden senkron
+kullanım) compose'da **çapa** ile ikisine birden. ⚠️ `JobStorage.Current` **statiktir** — onu okuyan bir davranışı test
+sürecinde ölçemezsin, aynı süreçteki API fabrikası onu zaten kurmuştur.
+⚠️ **`.env.prod.example`'a bir değişken eklerken compose'un onu konteynere geçirdiğini doğrula** (ya da tersi) —
+`ProductionStackTests` iki yönü de kilitliyor; compose `.env`'i yalnız **yerine koyma** için okur (Y14).
 ⚠️ **Açılışta çalışan bir iş** (göç, seed, ısınma) yazarsan kilidi **veritabanına** koy
 (`SchemaMigrationLock` deseni) — konteynerleşince iki replika aynı anda açılır ve iki
 eşzamanlı `Migrate()`'in belirtisi hata değil **bozuk şemadır**.
@@ -520,7 +534,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (90 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (93 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -528,7 +542,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 90 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 93 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -590,6 +604,11 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 `mobile/test/core/update/update_policy_test.dart` (iki yönlü + fail-open),
 **89–90 istemci tarafı** → `mobile/test/core/network/api_client_test.dart` (429/5xx korur · 403 temizler) +
 `mobile/test/release/release_config_test.dart` (flavor kapısı; Kotlin kapısını Dart çalıştıramaz — iki yön gerçek derlemeyle ölçüldü).
+**91** → `Integration/Architecture/BackgroundJobOwnershipTests.cs` (işlerin tek sahibi API — **iki yönlü**),
+**92** → `Unit/Deploy/ProductionStackTests.cs` (şablon ↔ compose **iki yönlü** + yığının dört kararı) +
+`Unit/Web/PanelDataProtectionTests.cs`,
+**93 istemci tarafı** → `mobile/test/features/auth/social_sign_in_test.dart` (Google girişi · telefon bayrağı **iki yönlü**) +
+`mobile/test/release/release_config_test.dart` (client id kapısı).
 
 ## Değişmez kurallar
 

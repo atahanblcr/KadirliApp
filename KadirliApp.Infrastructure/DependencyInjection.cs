@@ -38,7 +38,25 @@ public static class DependencyInjection
             [SmsProviders.Dev] = typeof(DevLogSmsService)
         };
 
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration cfg)
+    /// <param name="runsBackgroundJobs">
+    /// 🔴 Play Gün 3 (3 Ara 2026) — arka plan işlerini koşturan <b>tek</b> süreç bu bayrağı
+    /// <c>true</c> verir (API). Panel <c>false</c> verir: işleri yalnız <b>kuyruğa atar</b>
+    /// (Hangfire istemcisi), koşturmaz.
+    /// <para>
+    /// Öncesinde iki süreç de Hangfire sunucusu kuruyordu ve her dakikalık/5 dakikalık iş
+    /// <b>rastgele</b> birinde koşuyordu. Panel konteynerine <c>Email__*</c> / <c>Fcm__*</c> hiç
+    /// geçirilmediği için o süreçte <c>Email:Provider=Dev</c> idi → <c>SecurityAlertJob</c>
+    /// panelde koştuğunda e-postayı yalnız loga yazıp kaydı <c>AlertedAt</c> ile işaretliyordu:
+    /// şüpheli giriş uyarısı <b>kalıcı olarak</b> kayboluyordu (hata yok, yeniden deneme yok).
+    /// Kök neden ayar eksikliği değil <b>sahiplik</b>: <c>ProductionReadinessGuard</c> yalnız
+    /// API'de koşuyor, yani işleri koşturan iki süreçten birini yayın kapısı hiç denetlemiyordu.
+    /// Bu yüzden düzeltme panele ayar kopyalamak değil — yarın eklenecek her iş ayarı aynı
+    /// hatayı tekrarlardı — işleri kapının denetlediği sürece toplamak.
+    /// </para>
+    /// Yapılandırma değil parametre: panelde bir ortam değişkeniyle geri açılamasın.
+    /// </param>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfiguration cfg, bool runsBackgroundJobs)
     {
         services.AddDbContext<AppDbContext>((sp, opt) =>
             opt.UseNpgsql(PostgresConn(sp), npg =>
@@ -170,7 +188,11 @@ public static class DependencyInjection
         AddNewsSource(services, cfg);
 
         services.AddHangfire((sp, c) => c.UsePostgreSqlStorage(o => o.UseNpgsqlConnection(PostgresConn(sp))));
-        services.AddHangfireServer();
+        if (runsBackgroundJobs)
+            services.AddHangfireServer();
+        else
+            // Sunucu yokken depoyu başlatan da yok → /health/ready'nin statik okuması 503 olurdu.
+            services.AddHostedService<Jobs.HangfireClientInitializer>();
 
         // Faz 9.3: /health uçlarının kontrol ettiği kritik bağımlılıklar.
         // Redis kontrolü uygulamanın mevcut singleton multiplexer'ını kullanır (ikinci bağlantı açılmaz).

@@ -119,6 +119,20 @@ void main() {
     expect(find.text('Yasal metinler'), findsOneWidget);
   });
 
+  testWidgets('Y9: "resmî değildir" ibaresi MİSAFİRE DE görünür', (tester) async {
+    // Play *Misleading Claims*: kamu bilgisi ileten ve adı "Kadirli" olan bir
+    // uygulama kurumla bağı olmadığını söylemeli. Misafirle test ediliyor —
+    // ibare oturum gerektiren bir bloğa taşınırsa mağaza incelemecisi
+    // (giriş yapmadan gezen) onu hiç göremez.
+    await openSettings(tester, signedIn: false);
+
+    final notice = find.textContaining('resmî bir belediye ya da kamu kurumu uygulaması değildir');
+    await tester.scrollUntilVisible(notice, 200);
+    await tester.pumpAndSettle();
+
+    expect(notice, findsOneWidget);
+  });
+
   group('tercih deposu bozuk (Faz 12.23)', () {
     testWidgets('depo açılamadıysa ekran BUNU SÖYLER', (tester) async {
       await openSettings(tester, preferencesDegraded: true);

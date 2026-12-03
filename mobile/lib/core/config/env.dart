@@ -32,6 +32,43 @@ abstract final class Env {
   /// inceleme reddi sebebidir.
   static const String privacyPolicyUrl = 'https://kadirli.app/gizlilik';
 
+  /// Google ile giriş için **web** OAuth istemci kimliği (Play 🚀 0 / Y19).
+  ///
+  /// Android'de kimlik jetonunun `aud`'u bu değer olur ve sunucu onu
+  /// `Auth:Social:Google:ClientIds` listesinde arar (§7 madde 68) — Android
+  /// istemcisinin kendi kimliği DEĞİL. Boşsa Google girişi bu derlemede
+  /// yapılandırılmamıştır; 🔴 prod app bundle'ı onsuz **derlenmez**
+  /// (`android/app/build.gradle.kts`): telefon girişi prod'da kapalı olduğu için
+  /// o derlemede **hiçbir giriş yolu** kalmazdı ve bunu yalnız kullanıcı görürdü.
+  static const String googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
+  /// iOS istemci kimliği. ⚠️ iOS'ta Google SDK'sı `Info.plist`'te URL şeması
+  /// eksikse **yerel bir istisnayla çöker** (Dart'tan yakalanamaz) → bu değer
+  /// yoksa iOS'ta Google girişi hiç başlatılmaz. (iOS bugün kapsam dışı — Apple
+  /// hesabı yok; açılırken Apple ile giriş de zorunlu, App Store 4.8.)
+  static const String googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
+  static const String _phoneLoginOverride = String.fromEnvironment('PHONE_LOGIN');
+
+  /// Telefon + OTP girişi bu derlemede görünür mü (KARAR 1 · Y19).
+  ///
+  /// Varsayılan: **dev'de açık, prod'da kapalı**. Dev'de açık olmasının sebebi
+  /// pratik: Google girişi OAuth istemcileri (Y20) açılmadan çalışmaz ve
+  /// emülatörde başka giriş yolu kalmazdı. Prod'da yalnız
+  /// `--dart-define=PHONE_LOGIN=true` ile açılır — sunucudaki
+  /// `Auth:Phone:Enabled` bayrağının istemci aynası (ikisi birlikte açılmalı;
+  /// sunucu kapalıyken açılan ekran `PHONE_LOGIN_DISABLED` alır).
+  static bool get phoneLoginEnabled =>
+      resolvePhoneLogin(flavorName: _flavorName, override: _phoneLoginOverride);
+
+  /// [phoneLoginEnabled]'ın saf çekirdeği — testte iki yönü de ölçülebilsin diye.
+  @visibleForTesting
+  static bool resolvePhoneLogin({required String flavorName, required String override}) {
+    if (override == 'true') return true;
+    if (override == 'false') return false;
+    return flavorName != 'prod';
+  }
+
   static AppFlavor get flavor => _flavorName == 'prod' ? AppFlavor.prod : AppFlavor.dev;
 
   static bool get isDev => flavor == AppFlavor.dev;

@@ -12,7 +12,12 @@ import '../application/auth_controller.dart';
 import '../application/otp_flow_controller.dart';
 import 'widgets/brand_header.dart';
 
-/// Giriş — 1. adım: telefon numarası (`POST /v1/auth/login`).
+/// Telefonla giriş — 1. adım: telefon numarası (`POST /v1/auth/login`).
+///
+/// ⚠️ Play 🚀 0 / Y19 (KARAR 1): vatandaş girişi artık **Google ile**
+/// (`LoginScreen`). Bu ekran yalnız `phoneLoginEnabledProvider` açıkken
+/// erişilebilir (dev derleme ya da `PHONE_LOGIN=true`); sunucuda da
+/// `Auth:Phone:Enabled` açık olmalı, yoksa `PHONE_LOGIN_DISABLED` gelir.
 ///
 /// Numara **ulusal 10 hane** girilir, `+90` sabit ön ek olarak gösterilir;
 /// sunucuya E.164 gider (bkz. [AppPhone]).

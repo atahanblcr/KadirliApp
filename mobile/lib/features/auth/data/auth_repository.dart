@@ -5,6 +5,7 @@ import '../../legal/data/legal_repository.dart' show ConsentDecision;
 import 'models/auth_tokens.dart';
 import 'models/current_user.dart';
 import 'models/otp_challenge.dart';
+import 'models/social_login_result.dart';
 import 'models/verify_otp_result.dart';
 
 /// Auth uçlarının tek sarmalayıcısı (API_CONTRACT §4).
@@ -35,7 +36,29 @@ class AuthRepository {
     return VerifyOtpResult.fromJson(Map<String, dynamic>.from(data));
   }
 
+  /// Sağlayıcının kimlik jetonunu oturuma çevirir (API_CONTRACT §4b) — Y19.
+  ///
+  /// Anonim uç, `auth-signup` hız sınırında (30/dk/IP). Sağlayıcı sunucuda
+  /// kapalıysa `SOCIAL_PROVIDER_DISABLED` (400), jeton geçersizse 401 gelir —
+  /// ikisi de [ApiException] olarak çağırana çıkar.
+  Future<SocialLoginResult> socialSignIn({
+    required String provider,
+    required String idToken,
+  }) async {
+    final data = await _api.post(
+      '/v1/auth/social',
+      body: {'provider': provider, 'idToken': idToken},
+    );
+    if (data is! Map) throw ApiException.unexpectedResponse(cause: data);
+    return SocialLoginResult.fromJson(Map<String, dynamic>.from(data));
+  }
+
   /// Kaydı tamamlar (yeni kullanıcı). `age` boş bırakılabilir.
+  ///
+  /// Y18/Y19: kayıt jetonu **ya** telefon akışının [tempToken]'ı **ya** sosyal
+  /// girişin [socialToken]'ıdır — tam olarak biri gönderilir. Gönderilmeyen
+  /// anahtar gövdeye **hiç yazılmaz** (`null` değil): sunucu "en az biri" der,
+  /// ikisini birden görmek bir istemci hatasıdır.
   ///
   /// [consents] — Faz 12.17: kullanıcının **gördüğü sürümlere** verdiği KVKK
   /// kararları. Alan sunucuda **additive** (12.16): boş gönderildiğinde
@@ -48,7 +71,8 @@ class AuthRepository {
   /// ⚠️ Rıza kaydının bağlamı (IP · tarayıcı) **sunucuda** doldurulur;
   /// gövdeden gönderilen bir değer ezilir. İstemci onu hiç göndermez.
   Future<AuthTokens> register({
-    required String tempToken,
+    String? tempToken,
+    String? socialToken,
     required String username,
     required String primaryNeighborhoodId,
     int? age,
@@ -57,7 +81,8 @@ class AuthRepository {
     final data = await _api.post(
       '/v1/auth/register',
       body: {
-        'tempToken': tempToken,
+        'tempToken': ?tempToken,
+        'socialToken': ?socialToken,
         'username': username,
         'primaryNeighborhoodId': primaryNeighborhoodId,
         'age': age,

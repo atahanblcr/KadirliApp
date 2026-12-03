@@ -15,6 +15,8 @@ import '../../features/campaigns/presentation/campaigns_screen.dart';
 import '../../features/complaints/presentation/complaint_form_screen.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/auth/application/otp_flow_controller.dart';
+import '../../features/auth/application/social_sign_in_controller.dart';
+import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_verify_screen.dart';
 import '../../features/auth/presentation/phone_login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -155,8 +157,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         name: 'login',
-        builder: (context, state) => const PhoneLoginScreen(),
+        builder: (context, state) => const LoginScreen(),
         routes: [
+          // Y19: telefon girişi artık ikincil (yalnız bayrak açıkken) —
+          // /giris/telefon ve /giris/kod kardeş alt rotalar.
+          GoRoute(
+            path: 'telefon',
+            name: 'phoneLogin',
+            builder: (context, state) => const PhoneLoginScreen(),
+          ),
           // Alt rota: /giris/kod — kod ekranı telefon adımının devamı.
           GoRoute(
             path: 'kod',
@@ -485,6 +494,11 @@ String? _redirect(Ref ref, String location) {
   }
 
   // --- Anonim ---
+  // 🔴 Y19 (KARAR 1): telefon girişi bu derlemede kapalıysa ekranları da
+  // KAPALIDIR — bağlantının çizilmemesi yetmez (derin bağlantı, eski yığın).
+  if (AppRoutes.phoneFlow.contains(location) && !ref.read(phoneLoginEnabledProvider)) {
+    return AppRoutes.login;
+  }
   // Kayıt ekranı yalnız kayıt akışında anlamlı.
   if (location == AppRoutes.register) return AppRoutes.login;
   // Kod ekranına doğrudan gelinemez (kod gönderilmemişse telefon adımına dön).

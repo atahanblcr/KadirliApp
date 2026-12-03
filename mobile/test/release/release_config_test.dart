@@ -32,7 +32,11 @@ void main() {
       }
     }
     final source = buffer.toString();
-    expect(source, isNotEmpty, reason: 'lib/ okunamadıysa test hiçbir şey denetlemez');
+    expect(
+      source,
+      isNotEmpty,
+      reason: 'lib/ okunamadıysa test hiçbir şey denetlemez',
+    );
     return source;
   }
 
@@ -46,7 +50,8 @@ void main() {
       expect(
         androidManifest.readAsStringSync(),
         contains('android.permission.INTERNET'),
-        reason: 'INTERNET izni ana manifestte yok — release build ağa çıkamaz, '
+        reason:
+            'INTERNET izni ana manifestte yok — release build ağa çıkamaz, '
             'debug build ise sorunsuz çalışır (izin debug manifestinde var).',
       );
     });
@@ -60,7 +65,10 @@ void main() {
     });
 
     test('uygulama adı "Kadirli" (mağaza kimliğiyle tutarlı)', () {
-      expect(androidManifest.readAsStringSync(), contains('android:label="Kadirli"'));
+      expect(
+        androidManifest.readAsStringSync(),
+        contains('android:label="Kadirli"'),
+      );
     });
   });
 
@@ -74,36 +82,46 @@ void main() {
     // (b) Flutter'da en sık bildirilen "oturum bozuldu / dış servis çalışmıyor"
     // vakalarından biridir ve hatanın kaynağı Flutter değil, Android'dir.
 
-    test('allowBackup AÇIKÇA false (varsayılan AÇIK — sessizlik = yedekleme var)', () {
-      expect(
-        androidManifest.readAsStringSync(),
-        contains('android:allowBackup="false"'),
-        reason: 'Öznitelik yoksa Android varsayılanı `true`dur: profil önbelleği '
-            'düz metin buluta gider ve şifreli jeton deposu yedekten dönen '
-            'cihazda çözülemez.',
-      );
-    });
+    test(
+      'allowBackup AÇIKÇA false (varsayılan AÇIK — sessizlik = yedekleme var)',
+      () {
+        expect(
+          androidManifest.readAsStringSync(),
+          contains('android:allowBackup="false"'),
+          reason:
+              'Öznitelik yoksa Android varsayılanı `true`dur: profil önbelleği '
+              'düz metin buluta gider ve şifreli jeton deposu yedekten dönen '
+              'cihazda çözülemez.',
+        );
+      },
+    );
 
-    test('dataExtractionRules bağlı — allowBackup TEK BAŞINA D2D\'yi kapatmaz', () {
-      // Android belgesi birebir: API 31+ hedefleyen uygulamalarda BAZI
-      // üreticilerin cihazlarında `allowBackup="false"` bulut yedeklemesini
-      // kapatır ama CİHAZDAN CİHAZA aktarımı kapatmaz. Yalnız `allowBackup`
-      // yazılsaydı koruma yarım ölü olur ve *"yedekleme kapalı mı?"*
-      // sorusunun cevabı YANLIŞ BİR "evet" olurdu — 12.22'nin ölü trigram
-      // indeksiyle aynı hasar sınıfı.
-      expect(
-        androidManifest.readAsStringSync(),
-        contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
-        reason: 'API 31+ cihazlarda cihazdan cihaza aktarım açık kalır.',
-      );
-    });
+    test(
+      'dataExtractionRules bağlı — allowBackup TEK BAŞINA D2D\'yi kapatmaz',
+      () {
+        // Android belgesi birebir: API 31+ hedefleyen uygulamalarda BAZI
+        // üreticilerin cihazlarında `allowBackup="false"` bulut yedeklemesini
+        // kapatır ama CİHAZDAN CİHAZA aktarımı kapatmaz. Yalnız `allowBackup`
+        // yazılsaydı koruma yarım ölü olur ve *"yedekleme kapalı mı?"*
+        // sorusunun cevabı YANLIŞ BİR "evet" olurdu — 12.22'nin ölü trigram
+        // indeksiyle aynı hasar sınıfı.
+        expect(
+          androidManifest.readAsStringSync(),
+          contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+          reason: 'API 31+ cihazlarda cihazdan cihaza aktarım açık kalır.',
+        );
+      },
+    );
 
     test('kural dosyası diskte VE iki bölümü de dışlıyor', () {
-      final rules = File('android/app/src/main/res/xml/data_extraction_rules.xml');
+      final rules = File(
+        'android/app/src/main/res/xml/data_extraction_rules.xml',
+      );
       expect(
         rules.existsSync(),
         isTrue,
-        reason: 'Manifest var olmayan bir @xml kaynağına işaret ederse '
+        reason:
+            'Manifest var olmayan bir @xml kaynağına işaret ederse '
             'derleme kırılır — ama bunu ancak Android derlemesi söyler.',
       );
 
@@ -121,7 +139,8 @@ void main() {
       expect(
         '<exclude domain="sharedpref" path="." />'.allMatches(source).length,
         greaterThanOrEqualTo(2),
-        reason: 'sharedpref her iki bölümde de dışlanmalı; tek bölümde '
+        reason:
+            'sharedpref her iki bölümde de dışlanmalı; tek bölümde '
             'dışlamak korumanın yarısını sessizce açık bırakır.',
       );
     });
@@ -148,7 +167,8 @@ void main() {
         expect(
           devBlock!.group(1),
           contains(route),
-          reason: '$route rotası koşullu blokta değil → yayın yapısında açılabilir.',
+          reason:
+              '$route rotası koşullu blokta değil → yayın yapısında açılabilir.',
         );
       }
     });
@@ -161,7 +181,8 @@ void main() {
       expect(
         source,
         contains('isDev && kDebugMode'),
-        reason: 'showDevTools yalnız flavor\'a bakarsa, FLAVOR=dev ile alınan bir '
+        reason:
+            'showDevTools yalnız flavor\'a bakarsa, FLAVOR=dev ile alınan bir '
             'release yapısı tanılama ekranlarını mağazaya taşır.',
       );
     });
@@ -186,7 +207,8 @@ void main() {
       expect(
         value,
         isNotNull,
-        reason: 'lib/ içinde ImageSource.camera var ama NSCameraUsageDescription yok. '
+        reason:
+            'lib/ içinde ImageSource.camera var ama NSCameraUsageDescription yok. '
             'iOS bu durumda izin diyaloğunu bile göstermez, uygulama ANINDA ÇÖKER.',
       );
       expect(value, isNotEmpty);
@@ -200,7 +222,8 @@ void main() {
       expect(
         value,
         isNotNull,
-        reason: 'lib/ içinde ImageSource.gallery var ama NSPhotoLibraryUsageDescription yok.',
+        reason:
+            'lib/ içinde ImageSource.gallery var ama NSPhotoLibraryUsageDescription yok.',
       );
       expect(value, isNotEmpty);
     });
@@ -223,7 +246,8 @@ void main() {
         expect(
           RegExp(r'[çğıöşüÇĞİÖŞÜ]').hasMatch(value),
           isTrue,
-          reason: '$key Türkçe olmalı — kullanıcıya birebir bu metin gösteriliyor.',
+          reason:
+              '$key Türkçe olmalı — kullanıcıya birebir bu metin gösteriliyor.',
         );
       }
     });
@@ -238,27 +262,93 @@ void main() {
 
     test('bundleRelease, dart-defines içinde FLAVOR=prod yoksa durur', () {
       final source = gradle.readAsStringSync();
-      expect(source, contains('findProperty("dart-defines")'),
-          reason: 'Flutter --dart-define değerlerini Gradle\'a bu özellikle geçirir');
-      expect(source, contains('Base64.getDecoder()'),
-          reason: 'değerler base64 kodlu gelir — ham dizgide "FLAVOR=prod" aramak HİÇBİR ZAMAN eşleşmez '
-              've kapı her AAB\'yi (prod dahil) durdururdu');
-      expect(source, contains('isBundlingRelease && "FLAVOR=prod" !in dartDefines'));
+      expect(
+        source,
+        contains('findProperty("dart-defines")'),
+        reason:
+            'Flutter --dart-define değerlerini Gradle\'a bu özellikle geçirir',
+      );
+      expect(
+        source,
+        contains('Base64.getDecoder()'),
+        reason:
+            'değerler base64 kodlu gelir — ham dizgide "FLAVOR=prod" aramak HİÇBİR ZAMAN eşleşmez '
+            've kapı her AAB\'yi (prod dahil) durdururdu',
+      );
+      expect(
+        source,
+        contains('isBundlingRelease && "FLAVOR=prod" !in dartDefines'),
+      );
     });
 
     test('flavor kapısı imza kapısından ÖNCE değerlendirilir', () {
       final source = gradle.readAsStringSync();
       final flavorGate = source.indexOf('"FLAVOR=prod" !in dartDefines');
-      final signingGate = source.indexOf('isBundlingRelease && !hasReleaseKeystore');
+      final signingGate = source.indexOf(
+        'isBundlingRelease && !hasReleaseKeystore',
+      );
       expect(flavorGate, greaterThan(0));
-      expect(signingGate, greaterThan(flavorGate),
-          reason: 'ters sırada flavor hatası, anahtar alınana kadar gizlenir');
+      expect(
+        signingGate,
+        greaterThan(flavorGate),
+        reason: 'ters sırada flavor hatası, anahtar alınana kadar gizlenir',
+      );
     });
+
+    // ── Y19 (KARAR 1): prod'da tek giriş yolu Google → client id'siz AAB derlenmez ──
+    // İki yönü 3 Ara 2026'da gerçek `flutter build appbundle` ile ölçüldü (Progress.md Y19).
+    test(
+      'bundleRelease, GOOGLE_SERVER_CLIENT_ID yoksa durur (telefon bilinçli açılmadıkça)',
+      () {
+        final source = gradle.readAsStringSync();
+        expect(
+          source,
+          contains(
+            'it.startsWith("GOOGLE_SERVER_CLIENT_ID=") && it.length > "GOOGLE_SERVER_CLIENT_ID=".length',
+          ),
+          reason:
+              'boş değer (GOOGLE_SERVER_CLIENT_ID=) de "yok" sayılmalı — yoksa kapı var görünür, yoktur',
+        );
+        expect(
+          source,
+          contains(
+            'isBundlingRelease && "PHONE_LOGIN=true" !in dartDefines && !hasGoogleClientId',
+          ),
+        );
+      },
+    );
+
+    test('giriş yolu kapısı flavor kapısından SONRA, imza kapısından ÖNCE', () {
+      final source = gradle.readAsStringSync();
+      final flavorGate = source.indexOf('"FLAVOR=prod" !in dartDefines');
+      final loginGate = source.indexOf('!hasGoogleClientId)');
+      final signingGate = source.indexOf(
+        'isBundlingRelease && !hasReleaseKeystore',
+      );
+      expect(loginGate, greaterThan(flavorGate));
+      expect(
+        signingGate,
+        greaterThan(loginGate),
+        reason: 'anahtar alınana kadar giriş yolu hatası gizlenmesin',
+      );
+    });
+
+    test(
+      'Env client id\'yi aynı adla okur — Gradle ile Dart aynı anahtara bakmalı',
+      () {
+        expect(
+          File('lib/core/config/env.dart').readAsStringSync(),
+          contains("String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID')"),
+        );
+      },
+    );
 
     test('Env varsayılanı hâlâ dev — kapının var olma sebebi', () {
       // Varsayılan bir gün prod yapılırsa bu kapı gereksizleşir; o zaman bilerek kaldırılmalı.
-      expect(File('lib/core/config/env.dart').readAsStringSync(),
-          contains("String.fromEnvironment('FLAVOR', defaultValue: 'dev')"));
+      expect(
+        File('lib/core/config/env.dart').readAsStringSync(),
+        contains("String.fromEnvironment('FLAVOR', defaultValue: 'dev')"),
+      );
     });
   });
 }

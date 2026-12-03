@@ -40,7 +40,8 @@ builder.Configuration.AddJsonFile(
     optional: true, reloadOnChange: false);
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
+// 🔴 Arka plan işlerinin TEK sahibi API'dir (ProductionReadinessGuard'ın denetlediği süreç).
+builder.Services.AddInfrastructure(builder.Configuration, runsBackgroundJobs: true);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();

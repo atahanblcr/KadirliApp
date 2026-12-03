@@ -233,6 +233,11 @@ düzeltildi; `admin_permissions`'taki ölü satırlar migration ile temizlendi.
 
 ### Arka plan işleri (Hangfire)
 
+> 🔴 **İşleri YALNIZ API süreci koşturur** (Play Gün 3 — §7 madde 91). Panel aynı Hangfire
+> deposuna yalnız **iş atar** (`IBackgroundJobClient`); sunucu kurmaz. Yerelde yalnız paneli
+> açarsanız kuyruğa atılan işler (ör. *"Senkronu başlat"*) API açılana kadar **bekler** — bu
+> beklenen davranış, hata değil.
+
 | İş | Ne yapar | Sıklık |
 |---|---|---|
 | `ExpireAdsJob` | Süresi dolan ilanı `approved` → `expired` | Saatlik |
@@ -408,7 +413,7 @@ tam süiti koşmadan commit etme.
 
 ## 7. 🔑 GÖRÜNMEZ SÖZLEŞMELER
 
-Koda bakarak anlaşılmayan, bozulunca **sessizce** hasar veren bağımlılıklar (**90 madde**). Hepsi
+Koda bakarak anlaşılmayan, bozulunca **sessizce** hasar veren bağımlılıklar (**93 madde**). Hepsi
 **testle kilitli** — 1–22 `KadirliApp.Tests/Integration/Contracts/InvisibleContractsTests.cs`
 (⚠️ **bu satır yaklaşıktır**: o dosyada 12 test var, 13–22'nin kilitleri başka dosyalarda —
 maddenin gerçekten hangi dosyada kilitli olduğu **`Memory_Bank/Contract_Audit.md`**'de satır
@@ -699,6 +704,9 @@ liste** ise şunu sor: *kapsam dizinden mi, tipten mi, elden mi geliyor?*
 | 88 | **`GET /v1/app/version` ANONİMDİR ve istemci kapısı FAIL-OPEN'dır** (Y10): build numarası `AppVersion:{Android,Ios}:MinSupportedBuild`'den **küçükse** uygulama *"Güncelleme gerekli"* ekranında kalır; sunucuya ulaşılamazsa, cevap tanınmazsa ya da build okunamazsa **engellemez**. Varsayılan `0` = kimse engellenmez | 🔴 **Sonradan eklenemeyen tek özellik:** kapı yalnız onu taşıyan sürümde çalışır; v1 kapısız yayınlansaydı v1 kurulu telefonlara bir güvenlik/KVKK düzeltmesi için **hiçbir zaman** "güncelle" denemezdi. ⚠️ Uç `[Authorize]` alırsa istemci 401'i "erişilemedi" sayar → kapı **hata vermeden, sessizce hiç çalışmaz**. ⚠️ Fail-closed yazılsaydı sunucunun tek bir kesintisi şehrin tamamını uygulamanın dışında bırakırdı ve çevrimdışı mod (madde 62) ölürdü. ⚠️ Kapı **rota değil sarmalayıcıdır** (`MaterialApp.builder`): derin bağlantı/bildirimle atlanamaz |
 | 89 | **Jeton yenileme oturumu YALNIZ kesin retle düşürür** (Y11, istemci): 401/403 ve isteği reddeden diğer 4xx → oturum temizlenir; **408/429/5xx ve bağlantı sorunu → jetonlar kalır** | 🔴 Yorum *"yalnız sunucu reddettiyse temizle"* diyordu, kod **bağlantı sorunu dışındaki her hatayı** ret sayıyordu → dağıtım anındaki bir 502 ya da hız sınırının 429'u erişim jetonu dolmuş her kullanıcıyı **sessizce çıkarıyordu** (*"abim sorun yaşıyor"* sınıfı). Testler 401'i ve çevrimdışını kapsıyor, 429/5xx'i **kapsamıyordu**. Kilit iki yönlü: geçici hata oturumu korur **ve** 403 hâlâ temizler (yoksa *"hiç çıkış yapma"* da yeşil kalırdı) |
 | 90 | **Yayın app bundle'ı (`bundleRelease`) `--dart-define=FLAVOR=prod` olmadan DERLENMEZ** (Y2) ve bu kapı imza kapısından **önce** değerlendirilir | 🔴 `Env` FLAVOR'ı varsayılan `dev` okur → flavorsuz bir AAB `10.0.2.2:5005`'e bağlanır: uygulama açılır, her ekran "bağlantı yok" der, **hiçbir şey durdurmaz** (imza kapısının kapattığı sınıfın aynısı). ⚠️ Flutter değerleri Gradle'a **base64** kodlu geçirir — ham dizgide `FLAVOR=prod` aramak **hiçbir zaman** eşleşmez ve kapı prod dahil her AAB'yi durdururdu. ⚠️ APK serbest (yerelde release denemesi meşru; APK mağazaya yüklenemez). 1 Ara'da gerçek derlemeyle iki yönü ölçüldü |
+| 91 | **Arka plan işlerini YALNIZ API süreci koşturur** (Play Gün 3): `AddInfrastructure(cfg, runsBackgroundJobs)` — API `true`, panel `false`. Panel işleri yalnız **kuyruğa atar** (`IBackgroundJobClient`) ve depoyu açılışta `HangfireClientInitializer` ile başlatır. Parametre **yapılandırma değil koddur**: panelde bir ortam değişkeniyle geri açılamaz | 🔴 Öncesinde iki süreç de Hangfire sunucusu kuruyordu ve her iş **rastgele** birinde koşuyordu. Panel konteynerine `Email__*` geçmediği için orada `Email:Provider=Dev` idi → `SecurityAlertJob` panelde koştuğunda uyarıyı loga yazıp kaydı `AlertedAt` ile işaretliyordu: **şüpheli giriş uyarısı kalıcı olarak kayboluyordu**. Kök neden **sahiplik**: `ProductionReadinessGuard` yalnız API'de koşuyor, yani işleri koşturan iki süreçten birini yayın kapısı hiç denetlemiyordu. ⚠️ İkinci yüz (canlıda bulundu): sunucuyu kaldırmak depoyu başlatanı da kaldırdı ve panelin `/health/ready`'si **kalıcı 503** oldu — sağlık denetimi **statik** `JobStorage.Current`'ı okuyor. Testler yeşil kaldı çünkü aynı test sürecindeki API fabrikası o statiği zaten kurmuştu | `Integration/Architecture/BackgroundJobOwnershipTests.cs` (**iki yönlü** — panelde sunucu yok *ve* API'de var; `HangfireClientInitializer` varlık kilidi) + 3 Ara'daki canlı yığın ölçümü (`hangfire.server`'da **tek** satır = API) |
+| 92 | **Üretim yığınının şablonu ile compose'u HER DEĞİŞKENDE ANLAŞIR** (iki yönlü) ve yığının dört kararı metinde kilitli: güvenilen vekil ağı = yığının **sabit** alt ağı (Y4) · e-posta ayarları **tek çapadan** (`x-email`) api **ve** panele (Y14) · FCM yalnız api'ye, anahtar **dizin** olarak salt-okunur (Y3) · panel/API/Seq yalnız `127.0.0.1`'e, dışarıya yalnız Caddy (TLS) | Dört bulgunun dördü de **sessiz** sınıftan: yığın açılır, uçlar 200 döner — yalnız herkes **tek IP** görünür (auth hız sınırı bütün kullanıcıların **toplamına** uygulanır; canlıda ölçüldü: eski şablonla her istek vekilin `172.30.0.6`'sı) · SMTP ayarları konteynere **hiç ulaşmaz** · push **hiç gitmez**. ⚠️ FCM anahtarı **dosya** olarak bağlansaydı, dosya yokken Docker onu sessizce **dizin** olarak yaratırdı | `Unit/Deploy/ProductionStackTests.cs` (kaynak taraması — compose bir metin sözleşmesidir) · 🧪 bozma turu **8/8 kırmızı** |
+| 93 | **Prod'da vatandaş girişinin TEK yolu Google'dır ve telefon yolu İKİ katmanda kapalıdır** (Y19, istemci): `phoneLoginEnabledProvider` (`Env.phoneLoginEnabled` — prod varsayılanı **kapalı**) bağlantıyı çizmez **ve** router `/giris/telefon` + `/giris/kod`'u `/giris`'e çevirir. Kullanıcının hesap seçiciden **vazgeçmesi hata DEĞİLDİR** (istek yok, mesaj yok) ve kayıt gövdesi **yalnız bir** jeton taşır (`socialToken` ya da `tempToken`, diğerinin anahtarı **hiç yazılmaz**). Prod app bundle'ı `GOOGLE_SERVER_CLIENT_ID` (boş değil) olmadan **derlenmez** | Bağlantıyı gizlemek yetmezdi: bir derin bağlantı ya da eski bir yığın kapalı ekranı açardı ve sunucu `PHONE_LOGIN_DISABLED` derdi — kullanıcı açısından "uygulama bozuk". Client id'siz bir AAB'de giriş butonu *"henüz etkin değil"* der → **mağazadan inen uygulamada kimse hesap açamaz** ve bunu ilk görecek kişi bir kullanıcıdır. ⚠️ `""` değeri de "yok" sayılır (bozma turu: `startsWith` tek başına geçiyordu) | `mobile/test/features/auth/social_sign_in_test.dart` (**iki yönlü** bayrak · vazgeçme · tek jeton) + `mobile/test/release/release_config_test.dart` + `mobile/test/golden/` (`google_sign_in_button_*`) + 3 Ara'daki **üç yönlü** gerçek derleme ölçümü (yok · boş · var) |
 
 🐛 **Madde 72'nin ikinci ayağı bir GERÇEK HATADAN doğdu (12.16 bozma turu).** "Eskiyi
 yürürlükten kaldır + yeniyi yayınla" ilk yazımda **tek `SaveChanges`'teydi** ve testler üst
@@ -946,17 +954,20 @@ docker compose -f docker-compose.prod.yml up -d
 |---|---|
 | `KadirliApp.Api/Dockerfile` · `KadirliApp.Web/Dockerfile` | Çok aşamalı (`sdk` → `aspnet`), **non-root** (`app`, uid 1654), `EXPOSE 8080`, `HEALTHCHECK` → `/health/ready`. ⚠️ Bağlam **çözüm köküdür**, proje klasörü değil. ⚠️ `aspnet:8.0` içinde **`curl` yoktur** — kurulmazsa HEALTHCHECK hiç koşmaz ve konteyner, uygulama gayet iyi çalışırken **"unhealthy"** damgası yer (ölçüldü) |
 | `.dockerignore` | 🔴 `secrets/` ve `uploads/` **dışlanır** (imaja giren sır, imajı çeken herkeste olur; imaja gömülen görsel her dağıtımda eski hâline "geri alınır"). ⚠️ `wwwroot` **dışlanmaz** — panel varlıkları türetilmiş ama commit edilmiştir (12.9) ve imajda `npm` adımı yoktur |
-| `docker-compose.prod.yml` | api + web + postgres + redis + seq. 🔴 `uploads` **adlandırılmış volume** (iki host **aynı** volume'ü paylaşır) · Postgres portu **dışarı açılmaz** · Seq **kimlik doğrulamalı** (yereldeki `NOAUTHENTICATION` burada yok: Seq'e giden satırlar PII taşır, §7 madde 33'ün maskelemesi yalnız `error_logs` içindir) · 🐛 `name: kadirliapp-prod` **şart**: proje adı verilmezse compose onu **dizin adından** türetir ve `pgdata` volume'ü geliştirme yığınınınkiyle **aynı isme** düşer |
-| `.env.prod.example` | Sırların şablonu. Doldurulmuş `.env` **git'e girmez** |
+| `docker-compose.prod.yml` | api + web + postgres + redis + seq + **caddy** (TLS, Gün 3). 🔴 **Dışarıya yalnız Caddy açılır** (80/443); api, panel ve Seq yalnız `127.0.0.1`'e bağlanır — panel internete **hiç** açılmaz (SSH tüneli / Tailscale) · ağ alt ağı **sabit** (`STACK_SUBNET`, varsayılan `172.30.0.0/24`) ve güvenilen vekil ağı varsayılan olarak **onun aynısı** (Y4 — §7 madde 92) · e-posta ayarları **tek çapadan** (`x-email`) iki servise · FCM yalnız api'ye, anahtar dizini salt-okunur (`FCM_SECRETS_DIR/service-account.json`) · panelin Data Protection anahtarları `dpkeys` volume'ünde (12.24d). 🔴 `uploads` **adlandırılmış volume** (iki host **aynı** volume'ü paylaşır) · Postgres portu **dışarı açılmaz** · Seq **kimlik doğrulamalı** (yereldeki `NOAUTHENTICATION` burada yok: Seq'e giden satırlar PII taşır, §7 madde 33'ün maskelemesi yalnız `error_logs` içindir) · 🐛 `name: kadirliapp-prod` **şart**: proje adı verilmezse compose onu **dizin adından** türetir ve `pgdata` volume'ü geliştirme yığınınınkiyle **aynı isme** düşer |
+| `.env.prod.example` | Sırların şablonu. Doldurulmuş `.env` **git'e girmez**. ⚠️ Şablonla compose **her değişkende anlaşmak zorunda** (iki yönlü — `ProductionStackTests`) |
+| `deploy/Caddyfile` | TLS vekili: `API_DOMAIN` için Let's Encrypt sertifikasını Caddy kendisi alır/yeniler, `reverse_proxy api:8080`. 🔴 Panel burada **yok** ve olmamalı. Yerel deneme: `API_DOMAIN=localhost` → Caddy'nin iç CA'sı |
 | `.github/workflows/dotnet.yml` | **CI** (adı artık yaptığı işi söylüyor). 12.21b'de gereksiz `services:` blokları, `dotnet-ef` kurulumu ve migration adımı **kaldırıldı** (Testcontainers zaten kendi kabını kaldırıyor); yerine **üretim imajlarının derlendiği** bir kapı eklendi |
 | `.github/workflows/release.yml` | **Teslim**: `main`'e push'ta iki imajı `ghcr.io`'ya basar. 🔴 Etiket **commit SHA**, `latest` **değil** — `latest` hangi sürümün canlıda olduğunu söyleyemez ve geri alma yolunu kapatır. ⚠️ Kapsam bilinçli olarak dar: **dağıtmaz**; hangi sunucuya gideceği kod değil **karardır** |
 
-🔴 **Bugün API `Production`'da AÇILAMAZ ve bu DOĞRUDUR.** Gerçeklenmiş tek SMS sağlayıcısı
-`Dev` ve `ProductionReadinessGuard` onu haklı olarak reddediyor (SMS gitmezse hiç kimse giriş
-yapamaz); başka bir ad yazmak ise `AddInfrastructure`'da *"Bilinmeyen SMS sağlayıcısı"*
-hatası verir. **Yayının tek gerçek blokajı budur** ve kapının mesajı artık bunu
-**söylüyor** (`SmsProviders.AvailabilitySentence`). Panel bu blokajın **dışındadır** —
-kimlik doğrulaması kullanıcı adı/parola olduğu için `Production`'da bugün de açılıyor.
+✅ **API `Production`'da AÇILIR** (Y18, 1 Ara 2026 — 12.21'deki *"açılamaz"* blokajı kalktı):
+KARAR 1 bileşimi `AUTH_PHONE_ENABLED=false` + `AUTH_SOCIAL_ENABLED=true` + `GOOGLE_WEB_CLIENT_ID`.
+İki giriş yolu da kapalıysa `ProductionReadinessGuard` açılışı durdurur. Panel de
+`Production`'da `DataProtection:KeysPath` olmadan **açılmaz** (imaj varsayılanı `/app/dpkeys`).
+🧪 Yığının bütünü **3 Ara 2026'da yerelde gerçekten ayağa kaldırılıp ölçüldü** (TLS üzerinden
+`/health/ready` 200 · gerçek istemci IP'si vekilden geçiyor · panel konteyneri yeniden
+yaratılınca eski antiforgery jetonu hâlâ geçerli · Hangfire sunucusu yalnız API'de) — ölçüm
+reçetesi `Memory_Bank/Progress.md` → *"PLAY GÜN 3"*.
 
 **Sırlar:** `secrets/` klasörü `.gitignore`'da; `secrets/README.md` (commit edilir) neyin
 nasıl edinileceğini ve sızarsa ne yapılacağını anlatır. Mobil tarafta

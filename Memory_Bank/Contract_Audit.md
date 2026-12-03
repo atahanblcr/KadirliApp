@@ -4,10 +4,10 @@
 > *kilidinin cinsine* göre etiketler. Soru "testi var mı?" değil (hepsinin var),
 > **"kilidi sahte mi?"**
 >
-> 📌 **Bugün 90 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
+> 📌 **Bugün 93 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
 > denetimden sonra Faz 12.7'de, **71–74** Faz 12.16'da, **75–77** Faz 12.17'de,
 > **78–80** Faz 12.19'da, **81** Faz 12.20a'da, **82** Faz 12.21b'de, **83–84** Faz 12.22'de
-> **85–86** Faz 12.23'te ve **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) eklendi — hepsinin kaydı bu dosyanın
+> **85–86** Faz 12.23'te, **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) ve **91–93** 3 Ara 2026'da (Play Gün 3 + Y19) eklendi — hepsinin kaydı bu dosyanın
 > sonundaki bölümlerde.
 >
 > **Bu dosya kalıcıdır.** Sonraki oturumlar baştan tasnif etmez, buradan devam eder.
@@ -516,7 +516,30 @@ Gradle'ın o yazıyla gerçekte ne yaptığını değil — madde 86 ile aynı s
 
 ---
 
-📌 **Risk dağılımı bugün: 🟢🟢 7 · 🟢 79 · 🟠 4 · 🔴 0** (90 madde).
-⚠️ Dört 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
-(yanlış iddiayı yakalayamaz), madde 85–86 ve **90** (istemci tarafı koşucu; 86 ve 90 ayrıca yapılandırmanın
-*yazısını* denetler, Android'in/Gradle'ın davranışını değil).
+## Play Gün 3 + Y19 — işlerin tek sahibi · üretim yığını · Google girişi (3 Aralık 2026)
+
+| # | Sözleşme | Kilit cinsi | Kilidi taşıyan dosya(lar) | Risk |
+|---|---|---|---|---|
+| 91 | Arka plan işlerini **yalnız API** koşturur; panel yalnız kuyruğa atar ve depoyu açılışta başlatır | **Yapısal — çalışan uygulamanın servislerinden (iki yönlü)** + bir **varlık** kilidi | `Integration/Architecture/BackgroundJobOwnershipTests.cs` + 3 Ara canlı yığın ölçümü | 🟢 |
+| 92 | Üretim şablonu ↔ compose **her değişkende** anlaşır; vekil ağı = sabit alt ağ · e-posta tek çapadan iki servise · FCM yalnız api · yönetim yüzeyleri loopback | **Yapılandırma taraması** (compose bir metin sözleşmesidir) | `Unit/Deploy/ProductionStackTests.cs` + 3 Ara'daki **iki yönlü** canlı ölçüm (Y4: eski ağ → vekil IP'si · yeni → gerçek istemci IP'si) | 🟠 |
+| 93 | Prod'da tek giriş yolu Google; telefon yolu **iki katmanda** kapalı (bağlantı + router); vazgeçme hata değil; kayıt gövdesi tek jeton; client id'siz AAB derlenmez | **Davranış (iki yönlü)** — istemci tarafı + Gradle **yazı** taraması | `mobile/test/features/auth/social_sign_in_test.dart` · `mobile/test/release/release_config_test.dart` · golden `google_sign_in_button_*` + üç yönlü gerçek derleme | 🟢 |
+
+🐛 **91'in ikinci ayağı canlı yığında bulundu, test süitinde DEĞİL.** Panelden Hangfire sunucusu kaldırılınca
+`/health/ready` kalıcı **503** oldu (sağlık denetimi statik `JobStorage.Current`'ı okuyor, onu kuran şey sunucuydu).
+Bütün testler yeşildi çünkü `JobStorage.Current` **süreç geneli statiktir** ve aynı test sürecinde koşan API fabrikası
+onu zaten kurmuştu — panel testi **ödünç** bir başlatmayla geçiyordu. ⚠️ Bu yüzden `HangfireClientInitializer`'ın
+kilidi bilinçli olarak bir **varlık** kilididir: davranış test süreci içinde ölçülemez; davranış ayağı canlıda ölçüldü.
+🔑 **Ders:** *statik bir duruma bakan bir davranış, aynı süreçteki başka bir fabrikanın yan etkisiyle yeşil kalabilir*
+(12.21'in `SetEnvironmentVariable` dersinin aynası).
+
+⚠️ **92 🟠 ve sebebi bilinen:** compose'un **yazısını** denetler, Docker'ın o yazıyla gerçekte ne yaptığını değil (86 ve
+90 ile aynı sınıf). Davranış 3 Ara'da yerelde gerçek yığınla ölçüldü — dört ölçümün dördü **karşı yönüyle** koşuldu
+(ölçüm ayırt etmiyorsa sonuç kabul edilmedi; bkz. Progress.md → Play Gün 3 → *"ölçüm düzeneğinin üç hatası"*).
+Bozma turu: 91 **2/2**, 92 **8/8**, 93 **7/7**, DataProtection **3/3** kırmızı.
+
+---
+
+📌 **Risk dağılımı bugün: 🟢🟢 7 · 🟢 81 · 🟠 5 · 🔴 0** (93 madde).
+⚠️ Beş 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
+(yanlış iddiayı yakalayamaz), madde 85–86, **90** ve **92** (istemci tarafı koşucu ya da yapılandırmanın
+*yazısını* denetler, Android'in/Gradle'ın/Docker'ın davranışını değil).

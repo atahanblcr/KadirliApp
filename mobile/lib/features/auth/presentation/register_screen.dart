@@ -19,7 +19,7 @@ import '../application/auth_controller.dart';
 import '../application/auth_state.dart';
 import 'widgets/brand_header.dart';
 
-/// Giriş — 3. adım (yalnız yeni kullanıcı): kaydı tamamla
+/// Giriş — son adım (yalnız yeni kullanıcı): kaydı tamamla
 /// (`POST /v1/auth/register`).
 ///
 /// Sunucu kuralları burada da önden uygulanır (kullanıcı adı 3–30 ve boşluksuz,
@@ -167,7 +167,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final theme = Theme.of(context);
     final palette = theme.palette;
     final authState = ref.watch(authControllerProvider);
-    final phone = authState is AuthRegistering ? authState.phone : null;
+    final registering = authState is AuthRegistering ? authState : null;
+    final phone = registering?.phone;
+    final email = registering?.email;
+    final isSocial = registering?.isSocial ?? false;
     final neighborhoods = ref.watch(neighborhoodsProvider);
     final documents = ref.watch(registrationLegalDocumentsProvider);
 
@@ -199,15 +202,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           AppSpacing.gapXl,
 
           Text(
-            'Numaranız doğrulandı 🎉',
+            // Y19: iki giriş kapısı — ekran hangisinden gelindiğini söyler,
+            // Google'dan gelen kullanıcıya "numaranız" demez.
+            isSocial ? 'Google hesabınız doğrulandı 🎉' : 'Numaranız doğrulandı 🎉',
             style: theme.textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
           AppSpacing.gapXs,
           Text(
-            phone == null
-                ? 'Hesabınızı oluşturmak için son bir adım kaldı.'
-                : '${AppPhone.display(phone)} için hesabınızı oluşturalım.',
+            switch ((phone, email)) {
+              (final String p, _) => '${AppPhone.display(p)} için hesabınızı oluşturalım.',
+              (_, final String e) when e.isNotEmpty => '$e için hesabınızı oluşturalım.',
+              _ => 'Hesabınızı oluşturmak için son bir adım kaldı.',
+            },
             style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
             textAlign: TextAlign.center,
           ),

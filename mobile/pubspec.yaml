@@ -61,6 +61,7 @@ dependencies:
   # no-op kararının istemci aynası). Bkz. `core/push/push_messaging.dart`.
   firebase_core: ^4.2.1
   firebase_messaging: ^16.0.4
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

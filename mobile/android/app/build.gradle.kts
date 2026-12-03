@@ -63,6 +63,24 @@ if (isBundlingRelease && "FLAVOR=prod" !in dartDefines) {
     )
 }
 
+// ── Giriş yolu kapısı (Play 🚀 0 / Y19 — KARAR 1) ─────────────────────────────
+// 🔴 Prod'da telefon girişi KAPALI (`Env.phoneLoginEnabled`), tek giriş yolu Google. Google'ın
+// web client id'si (`GOOGLE_SERVER_CLIENT_ID`) verilmeden alınan bir AAB'de giriş butonu
+// "henüz etkin değil" der → mağazadan inen uygulamada **hiç kimse hesap açamaz** ve bunu
+// ancak bir kullanıcı görür. Telefon bilinçli açılmışsa (`PHONE_LOGIN=true`) kapı geçer.
+val hasGoogleClientId = dartDefines.any {
+    it.startsWith("GOOGLE_SERVER_CLIENT_ID=") && it.length > "GOOGLE_SERVER_CLIENT_ID=".length
+}
+if (isBundlingRelease && "PHONE_LOGIN=true" !in dartDefines && !hasGoogleClientId) {
+    throw GradleException(
+        "\n\n❌ Yayın app bundle'ı GOOGLE_SERVER_CLIENT_ID olmadan üretilemez.\n" +
+            "   Prod'da telefon girişi kapalı; Google girişi de yapılandırılmazsa uygulamada\n" +
+            "   hiçbir giriş yolu kalmaz.\n" +
+            "   Yapılacak: --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id> (Y20; sunucudaki\n" +
+            "   Auth__Social__Google__ClientIds__0 ile AYNI değer — aud kilidi, §7 madde 68)\n"
+    )
+}
+
 if (isBundlingRelease && !hasReleaseKeystore) {
     throw GradleException(
         "\n\n❌ android/key.properties yok — yayın imzası olmadan app bundle üretilemez.\n" +

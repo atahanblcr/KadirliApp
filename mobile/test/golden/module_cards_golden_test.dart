@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kadirli_app/features/auth/presentation/widgets/google_sign_in_button.dart';
 import 'package:kadirli_app/features/ads/data/models/ad_summary.dart';
 import 'package:kadirli_app/features/ads/presentation/widgets/ad_card.dart';
 import 'package:kadirli_app/features/announcements/data/models/announcement.dart';
@@ -568,4 +569,21 @@ void main() {
       ],
     );
   });
+
+  testWidgets('GoogleSignInButton — normal + yükleniyor (Y19)', (tester) async {
+    // Play 🚀 0 / Y19: vatandaş girişinin TEK yolu bu buton. İki risk kilitleniyor:
+    // (1) taşma sınıfı — 360 dp + 1.4 yazı ölçeğinde metin satırı taşmamalı;
+    // (2) Google marka kuralı — dört renkli "G" logosu değiştirilmeden çizilmeli
+    //     (logo CustomPainter ile çiziliyor; bir yol kayarsa golden kırmızıya döner).
+    await expectGoldenSheet(
+      tester,
+      name: 'google_sign_in_button',
+      height: 340,
+      scenarios: [
+        GoldenScenario('Normal', GoogleSignInButton(onPressed: () {})),
+        GoldenScenario('Yükleniyor', GoogleSignInButton(onPressed: () {}, loading: true)),
+      ],
+    );
+  });
 }
+

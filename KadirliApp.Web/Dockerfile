@@ -54,12 +54,17 @@ RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
 # yazılmazdı; Seq ve konsol etkilenmezdi).
 COPY --from=build /app/publish .
 RUN mkdir -p /app/logs && chown app:app /app/logs
+# 🟠 Play Gün 3 (12.24d): Data Protection anahtarları — panel oturum çerezi + antiforgery.
+# Compose bu dizine kalıcı bir volume bağlar ('dpkeys'); bağlanmazsa anahtarlar konteynerle
+# birlikte ölür ve HER DAĞITIMDA bütün panel oturumları düşer (bkz. PanelDataProtection).
+RUN mkdir -p /app/dpkeys && chown app:app /app/dpkeys
 USER app
 
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
-    FileStorage__UploadDirectory=/app/uploads
+    FileStorage__UploadDirectory=/app/uploads \
+    DataProtection__KeysPath=/app/dpkeys
 
 EXPOSE 8080
 

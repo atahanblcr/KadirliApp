@@ -36,6 +36,29 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.34:5005
 flutter run --dart-define=FLAVOR=prod
 ```
 
+### Giriş yolları (Play 🚀 0 — KARAR 1 · Y19)
+
+| Derleme | Google ile giriş | Telefon + OTP |
+|---|---|---|
+| dev (varsayılan) | yalnız `GOOGLE_SERVER_CLIENT_ID` verilirse | ✅ giriş ekranında ikincil bağlantı (Y20 açılana kadar emülatördeki tek yol) |
+| prod | ✅ **tek yol** | ❌ bağlantı yok **ve** `/giris/telefon` router'da kapalı |
+
+```bash
+# Google girişini dev'de denemek (Y20'deki WEB client id — Android istemcisininki DEĞİL):
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
+
+# Yayın app bundle'ı — üçü de ŞART (eksikse Gradle derlemeyi durdurur, imza kapısından önce):
+flutter build appbundle --release --dart-define=FLAVOR=prod \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
+  --build-number=<artan>
+```
+
+⚠️ `GOOGLE_SERVER_CLIENT_ID`, sunucudaki `Auth__Social__Google__ClientIds__0` (`.env` → `GOOGLE_WEB_CLIENT_ID`)
+ile **aynı** olmalı: kimlik jetonunun `aud`'u bu değerdir (§7 madde 68). ⚠️ Google girişi Play'den inen
+sürümde ancak Play **uygulama imzalama** anahtarının SHA-1'i Firebase'e kayıtlıysa çalışır (Y20) —
+`flutter run` ile bu hata **görünmez**. Telefonu prod'da bilinçli açmak: `--dart-define=PHONE_LOGIN=true`
+(sunucuda `Auth:Phone:Enabled` de açık olmalı).
+
 ## Kontroller
 
 ```bash

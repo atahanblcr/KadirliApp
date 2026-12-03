@@ -15,8 +15,16 @@ abstract final class AppRoutes {
   // --- Kimlik doğrulama (11.3) ---
   /// Açılış: oturum kararı burada verilir, sonra yönlendirilir.
   static const splash = '/acilis';
+  /// Giriş — Google öncelikli (Play 🚀 0 / Y19, KARAR 1).
   static const login = '/giris';
+
+  /// Telefon + OTP girişi — **yalnız** `phoneLoginEnabledProvider` açıkken
+  /// (dev derleme ya da `PHONE_LOGIN=true`); kapalıyken router `/giris`'e çevirir.
+  static const phoneLogin = '/giris/telefon';
   static const otpVerify = '/giris/kod';
+
+  /// Telefon girişinin ekranları — bayrak kapalıyken **ikisi de** kapalıdır.
+  static const phoneFlow = {phoneLogin, otpVerify};
   static const register = '/kayit';
 
   // --- Ayarlar / Kontrol + Profil (11.5) ---
@@ -186,7 +194,7 @@ abstract final class AppRoutes {
   static const networkProbe = '/gelistirici/ag';
 
   /// Giriş akışının ekranları — oturum açıkken buralara girilmez.
-  static const authFlow = {login, otpVerify, register};
+  static const authFlow = {login, phoneLogin, otpVerify, register};
 
   /// **Oturum zorunlu** rota önekleri. Anonim kullanıcı bunlara giderse
   /// `/giris`e yönlendirilir.

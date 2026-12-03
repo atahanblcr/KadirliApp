@@ -4,9 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/app.dart';
 import 'package:kadirli_app/core/network/network.dart';
 import 'package:kadirli_app/core/preferences/app_preferences.dart';
+import 'package:kadirli_app/features/auth/application/social_sign_in_controller.dart';
+import 'package:kadirli_app/features/auth/data/social_sign_in_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/fake_http_adapter.dart';
+import 'fake_social_gateway.dart';
 
 /// Testlerde gerçek uygulamayı (router + tema + ağ zinciri) ayağa kaldırır.
 ///
@@ -22,6 +25,10 @@ Future<ProviderContainer> pumpApp(
   TokenStore? tokenStore,
   FakeHttpAdapter? adapter,
   bool preferencesDegraded = false,
+  SocialSignInGateway? socialGateway,
+  // Y19: varsayılan AÇIK — dev derlemenin davranışı ve telefon akışını süren
+  // eski testler bunu varsayıyor. Prod davranışı `false` ile ölçülür.
+  bool phoneLoginEnabled = true,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final preferences = await SharedPreferences.getInstance();
@@ -32,6 +39,10 @@ Future<ProviderContainer> pumpApp(
       sharedPreferencesProvider.overrideWithValue(preferences),
       preferencesDegradedProvider.overrideWithValue(preferencesDegraded),
       tokenStoreProvider.overrideWithValue(store),
+      socialSignInGatewayProvider.overrideWithValue(
+        socialGateway ?? FakeSocialSignInGateway(),
+      ),
+      phoneLoginEnabledProvider.overrideWithValue(phoneLoginEnabled),
       if (adapter != null)
         dioProvider.overrideWith(
           (ref) => DioClient.create(
@@ -53,6 +64,12 @@ Future<ProviderContainer> pumpApp(
   );
   await settleApp(tester);
   return container;
+}
+
+/// Giriş ekranından telefon girişine geçer (Y19 — telefon artık ikincil yol).
+Future<void> openPhoneLogin(WidgetTester tester) async {
+  await tester.tap(find.text('Telefon numarasıyla giriş (geliştirme)'));
+  await tester.pumpAndSettle();
 }
 
 /// Açılış akışını (splash → bootstrap → yönlendirme) tamamlar.

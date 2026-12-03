@@ -56,7 +56,7 @@ public class SmsProviderAgreementTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddInfrastructure(Config(
+        services.AddInfrastructure(runsBackgroundJobs: false, cfg: Config(
             ("Sms:Provider", smsProvider),
             ("ConnectionStrings:Postgres", "Host=localhost;Database=x;Username=x;Password=x"),
             ("ConnectionStrings:Redis", "localhost:6379")));

@@ -16,11 +16,16 @@ sealed class AuthState {
   /// nazikçe girişe yönlendirir.
   const factory AuthState.anonymous() = AuthAnonymous;
 
-  /// OTP doğrulandı ama hesap **henüz yok** — kayıt ekranı tamamlanmalı.
-  /// [tempToken] yalnız bellekte taşınır (güvenli depoya YAZILMAZ).
+  /// Kimlik doğrulandı ama hesap **henüz yok** — kayıt ekranı tamamlanmalı.
+  /// Kayıt jetonu yalnız bellekte taşınır (güvenli depoya YAZILMAZ).
+  ///
+  /// İki giriş kapısı var (Y19): telefon + OTP → [AuthRegistering.tempToken],
+  /// Google → [AuthRegistering.socialToken]. Tam olarak biri doludur.
   const factory AuthState.registering({
-    required String phone,
-    required String tempToken,
+    String? phone,
+    String? tempToken,
+    String? socialToken,
+    String? email,
   }) = AuthRegistering;
 
   /// Oturum açık.
@@ -47,10 +52,25 @@ final class AuthAnonymous extends AuthState {
 }
 
 final class AuthRegistering extends AuthState {
-  const AuthRegistering({required this.phone, required this.tempToken});
+  const AuthRegistering({this.phone, this.tempToken, this.socialToken, this.email})
+    : assert(
+        (tempToken == null) != (socialToken == null),
+        'kayıt jetonu tam olarak bir kaynaktan gelir (telefon YA DA sosyal)',
+      );
 
-  final String phone;
-  final String tempToken;
+  /// Yalnız telefon akışında: doğrulanan numara (E.164).
+  final String? phone;
+
+  /// Telefon akışının kayıt jetonu.
+  final String? tempToken;
+
+  /// Sosyal girişin kayıt jetonu — **telefon taşımaz** (§4b).
+  final String? socialToken;
+
+  /// Yalnız sosyal akışta: sağlayıcının bildirdiği e-posta (gösterim için).
+  final String? email;
+
+  bool get isSocial => socialToken != null;
 }
 
 final class AuthAuthenticated extends AuthState {

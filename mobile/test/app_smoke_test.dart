@@ -38,7 +38,7 @@ void main() {
   testWidgets('oturumu olmayan yeni kullanıcı Giriş ekranıyla karşılanır', (tester) async {
     await pumpApp(tester, adapter: routedAdapter(homeStubs()));
 
-    expect(find.text('Telefonunuzla giriş yapın'), findsOneWidget);
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
   });
 
   testWidgets('Nunito fontu ve marka renkleri uygulanır', (tester) async {

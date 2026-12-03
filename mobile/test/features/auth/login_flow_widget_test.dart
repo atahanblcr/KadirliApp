@@ -59,13 +59,17 @@ void main() {
   ) async {
     await pumpApp(tester, adapter: routedAdapter(homeStubs()));
 
-    expect(find.text('Telefonunuzla giriş yapın'), findsOneWidget);
-    expect(find.text('Kod Gönder'), findsOneWidget);
+    // Y19: ilk ekran Google öncelikli giriş; telefon yolu ikincil bir bağlantı.
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
+    expect(find.text('Google ile devam et'), findsOneWidget);
+    expect(find.text('Kod Gönder'), findsNothing);
   });
 
   testWidgets('geçersiz numara sunucuya gitmez, alan altında uyarı çıkar', (tester) async {
     final adapter = routedAdapter(homeStubs());
     await pumpApp(tester, adapter: adapter);
+
+    await openPhoneLogin(tester);
 
     await tester.enterText(find.byType(TextField), '532 111 00');
     await tester.tap(find.text('Kod Gönder'));
@@ -78,6 +82,8 @@ void main() {
   testWidgets('kayıtlı kullanıcı: telefon → kod → Ana Sayfa', (tester) async {
     final adapter = authAdapter(isNewUser: false);
     final container = await pumpApp(tester, adapter: adapter);
+
+    await openPhoneLogin(tester);
 
     await tester.enterText(find.byType(TextField), '5321110001');
     await tester.tap(find.text('Kod Gönder'));
@@ -107,6 +113,8 @@ void main() {
     final adapter = authAdapter(isNewUser: true);
     await pumpApp(tester, adapter: adapter);
 
+    await openPhoneLogin(tester);
+
     await tester.enterText(find.byType(TextField), '5339990001');
     await tester.tap(find.text('Kod Gönder'));
     await settleApp(tester);
@@ -135,6 +143,8 @@ void main() {
     final adapter = authAdapter(isNewUser: true);
     await pumpApp(tester, adapter: adapter);
 
+    await openPhoneLogin(tester);
+
     await tester.enterText(find.byType(TextField), '5339990001');
     await tester.tap(find.text('Kod Gönder'));
     await settleApp(tester);
@@ -161,6 +171,8 @@ void main() {
       ),
     });
     await pumpApp(tester, adapter: adapter);
+
+    await openPhoneLogin(tester);
 
     await tester.enterText(find.byType(TextField), '5321110001');
     await tester.tap(find.text('Kod Gönder'));
@@ -226,7 +238,7 @@ void main() {
     await settleApp(tester);
 
     expect(await store.hasSession(), isFalse);
-    expect(find.text('Telefonunuzla giriş yapın'), findsOneWidget);
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
   });
 
   testWidgets('misafir Profil sekmesinde daveti görür, sekme kabuğu kalır', (tester) async {
@@ -241,12 +253,12 @@ void main() {
 
     // Sert yönlendirme YOK: giriş ekranına atılmadık, davet ekranın içinde.
     expect(find.text('Hesabınıza giriş yapın'), findsOneWidget);
-    expect(find.text('Telefonunuzla giriş yapın'), findsNothing);
+    expect(find.text('Hesabınızla giriş yapın'), findsNothing);
     expect(find.text('Ana Sayfa'), findsOneWidget); // alt sekmeler yerinde
 
     // Davetteki "Giriş yap" gerçek giriş akışını açar.
     await tester.tap(find.text('Giriş yap'));
     await tester.pumpAndSettle();
-    expect(find.text('Telefonunuzla giriş yapın'), findsOneWidget);
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
   });
 }

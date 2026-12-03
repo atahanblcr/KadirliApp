@@ -207,6 +207,16 @@ class SettingsScreen extends ConsumerWidget {
 class _AboutCard extends ConsumerWidget {
   const _AboutCard();
 
+  /// Play 🚀 0 / Y9 — *Misleading Claims*: uygulama kamu bilgisi iletiyor ve adı
+  /// "Kadirli"; kurumla bağı olmayan bir uygulama bağlılık **ima etmemeli** ve
+  /// kaynaklarını şeffaf söylemeli. Aynı cümle mağaza açıklamasının **başına** da
+  /// yazılır (`Progress.md` → 🚀 0d). ⚠️ Metni değiştirirken mağaza açıklamasını
+  /// da güncelleyin — ikisi aynı şeyi söylemeli.
+  static const unofficialNotice =
+      'Bu uygulama resmî bir belediye ya da kamu kurumu uygulaması değildir. '
+      'Duyuru, kesinti ve nöbetçi eczane gibi bilgiler ilgili kurumların kamuya '
+      'açık duyurularından derlenir; kesin bilgi için ilgili kuruma başvurun.';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -231,6 +241,20 @@ class _AboutCard extends ConsumerWidget {
             'Şehrin duyuruları, nöbetçi eczanesi, ilanları ve daha '
             'fazlası tek uygulamada.',
             style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+          AppSpacing.gapSm,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 16, color: palette.muted),
+              AppSpacing.wGapXs,
+              Expanded(
+                child: Text(
+                  unofficialNotice,
+                  style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+              ),
+            ],
           ),
           AppSpacing.gapLg,
           AppButton.ghost(

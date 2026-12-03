@@ -22,7 +22,61 @@
 # "üretim" yığını geliştirme verisinin üzerine açılır ve bunu hiçbir şey söylemezdi.
 name: kadirliapp-prod
 
+# ── Play Gün 3 (3 Ara 2026) — E-POSTA AYARLARI TEK YERDE, İKİ SERVİSE BİRDEN ──────────────
+# 🐛 Öncesinde yalnız `api`'ye `Email__Provider` geçiyordu, `Email__Smtp__*` HİÇ geçmiyordu (Y14)
+# ve panel hiçbirini almıyordu. Panel sürecinde varsayılan `Dev` olduğu için:
+#   (a) panelin "uyarı kanalını şimdi dene" butonu gerçek uyarıları gönderen süreci değil
+#       KENDİ (yanlış) yapılandırmasını sınıyordu;
+#   (b) Hangfire iki süreçte de koştuğu için şüpheli giriş uyarısı panelde koştuğunda loga
+#       yazılıp "gönderildi" işaretleniyordu → kalıcı kayıp. (b) kodda kapandı: işleri artık
+#       YALNIZ api koşturuyor (AddInfrastructure(runsBackgroundJobs)).
+# Çapa sayesinde iki servis aynı değeri okur; birini güncelleyip diğerini unutmak mümkün değil.
+x-email: &email-env
+  Email__Provider: ${EMAIL_PROVIDER}
+  Email__Smtp__Host: ${SMTP_HOST:-}
+  Email__Smtp__Port: ${SMTP_PORT:-587}
+  Email__Smtp__Username: ${SMTP_USERNAME:-}
+  Email__Smtp__Password: ${SMTP_PASSWORD:-}
+  Email__Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
+  Email__Smtp__EnableSsl: ${SMTP_ENABLE_SSL:-true}
+  Security__AlertEmailEnabled: ${SECURITY_ALERT_EMAIL_ENABLED}
+
+# ── Y4 (Play 🚀 0) — AĞ ALT AĞI SABİT ───────────────────────────────────────────────────
+# 🔴 Docker varsayılan ağlara 172.16.0.0/12 / 192.168.0.0/16 havuzlarından RASTGELE bir alt ağ
+# verir; şablondaki 10.0.0.0/8 hiçbiriyle eşleşmiyordu → vekil "güvenilmez" sayılıyor,
+# X-Forwarded-For yok sayılıyor ve BÜTÜN kullanıcılar vekilin tek IP'si görünüyordu (auth hız
+# sınırı herkesin TOPLAMINA uygulanır, giriş denemesi kaydı yanlış IP yazar — hata yok).
+# Alt ağ artık sabit ve TRUSTED_PROXY_NETWORK'ün varsayılanı AYNI değer. Vekil yığının içindeki
+# Caddy de olsa, host'taki bir nginx de olsa (Docker'ın köprü geçidi .1 bu alt ağdadır) eşleşir.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${STACK_SUBNET:-172.30.0.0/24}
+
 services:
+  # ── TLS / ters vekil (Play Gün 3 — 12.24d) ──────────────────────────────────────────────
+  # Mobil prod yalnız https:// bekliyor (`env.dart`); jeton ve kişisel veri düz HTTP'de
+  # gitmemeli. Caddy, API_DOMAIN için Let's Encrypt sertifikasını KENDİSİ alır ve yeniler
+  # (80 + 443 dışarı açık olmalı, DNS A kaydı bu sunucuyu göstermeli).
+  # 🔴 Panel BİLEREK burada yayınlanmaz: yönetim yüzeyi internete açılmaz, SSH tüneli /
+  # Tailscale ile 127.0.0.1:${WEB_PORT} üzerinden erişilir (🚀 0c madde 4).
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
   postgres:
     image: postgres:15
     restart: unless-stopped
@@ -104,21 +158,32 @@ services:
       Auth__Social__Google__ClientIds__0: ${GOOGLE_WEB_CLIENT_ID}
       Hangfire__Dashboard__Username: ${HANGFIRE_USER}
       Hangfire__Dashboard__Password: ${HANGFIRE_PASSWORD}
-      Email__Provider: ${EMAIL_PROVIDER}
-      Security__AlertEmailEnabled: ${SECURITY_ALERT_EMAIL_ENABLED}
+      <<: *email-env
+      # ── Push (Y3 — Play 🚀 0) ────────────────────────────────────────────────────────────
+      # 🔴 Öncesinde HİÇ geçmiyordu: varsayılan `None` → duyuru/kesinti bildirimleri satır
+      # olarak yazılıyor ama hiçbir telefona düşmüyordu (guard yalnız uyarı loglar — push'suz
+      # yayın meşru bir tercih). Gönderimi YALNIZ api yapar (işlerin tek sahibi), panele
+      # verilmez. Anahtar dosyası imaja girmez; salt-okunur bağlanır (aşağıda volumes).
+      Fcm__Provider: ${FCM_PROVIDER:-None}
+      Fcm__ServiceAccountKeyPath: /run/secrets/fcm/service-account.json
       # ⚠️ FileStorage__BaseUrl BİLEREK YOK. Görünmez sözleşme #9 görsel URL'lerinin
       # GÖRELİ dönmesini şart koşuyor; doldurulursa mobil "http://…http://…" üretir ve
       # hiçbir görsel açılmaz. Guard dolu olmasını zaten engelliyor.
       ForwardedHeaders__Enabled: "true"
-      ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK}
+      ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK:-${STACK_SUBNET:-172.30.0.0/24}}
     volumes:
       # 🔴 EN KRİTİK SATIR. `uploads/` vatandaşın yüklediği görsellerin TEK kopyası
       # (bugün 1192 giriş). Adlandırılmış volume olmazsa ilk yeniden dağıtımda hepsi
       # gider ve uçlar 404 döndürmez — istemci açılmayan görseli ZARİFÇE GİZLER
       # (§7 madde 61), yani kaybın HİÇBİR BELİRTİSİ olmaz. 12.21c'de bozma turuyla ölçüldü.
       - uploads:/app/uploads
+      # Y3: FCM servis hesabı anahtarı. DİZİN bağlanır, dosya değil: dosya yoksa Docker bir
+      # dosya bağlamasını sessizce DİZİN olarak yaratır ve FCM "anahtar okunamadı" ile düşer;
+      # dizin bağlaması push kapalıyken (FCM_PROVIDER=None) zararsız boş bir dizindir.
+      - ${FCM_SECRETS_DIR:-./secrets/fcm}:/run/secrets/fcm:ro
     ports:
-      - "${API_PORT:-8080}:8080"
+      # Gün 3: yalnız loopback — dışarıya Caddy (TLS) açılır, API'nin düz HTTP portu değil.
+      - "127.0.0.1:${API_PORT:-8080}:8080"
 
   web:
     build:
@@ -137,17 +202,27 @@ services:
       Serilog__WriteTo__2__Args__apiKey: ${SEQ_API_KEY}
       Jwt__AccessSecret: ${JWT_ACCESS_SECRET}
       Jwt__RefreshSecret: ${JWT_REFRESH_SECRET}
+      # Panelin "uyarı kanalını şimdi dene" butonu api'nin gönderdiği kanalı sınasın diye
+      # AYNI çapa (yukarıdaki x-email notu).
+      <<: *email-env
       ForwardedHeaders__Enabled: "true"
-      ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK}
+      ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK:-${STACK_SUBNET:-172.30.0.0/24}}
     volumes:
+      # 🟠 12.24d: Data Protection anahtarları (oturum çerezi + antiforgery). Volume olmazsa
+      # her dağıtım yeni anahtar → bütün panel oturumları düşer. Yol imajda ENV ile sabit.
+      - dpkeys:/app/dpkeys
       # ⚠️ Api ile AYNI volume: panel görsel önizlemelerini oradan okuyor. Ayrı verilirse
       # panelde yüklenen görsel mobilde 404 olur ve tersi — iki taraf da hata vermez.
       - uploads:/app/uploads
     ports:
-      - "${WEB_PORT:-8081}:8080"
+      # 🔴 Gün 3: panel internete AÇILMAZ — yalnız loopback (SSH tüneli / Tailscale).
+      - "127.0.0.1:${WEB_PORT:-8081}:8080"
 
 volumes:
   pgdata:
   redisdata:
   seqdata:
   uploads:
+  dpkeys:
+  caddy_data:
+  caddy_config:

@@ -1,5 +1,28 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: PLAY GÜN 3 — Y19 + yığının kodu (Y3 · Y4 · Y14 · DataProtection · TLS) + Y9 (3 Aralık 2026)
+>
+> **İstek:** ayağa kaldır → dokümanları oku → panodaki işleri öncelikle bir oturuma sığacak kadar yap. Plan: **Y19** (Gün 2'nin
+> kalanı) → Gün 3'ün **kod** kısmı → Y9. Yedek **bilerek** alınmadı (canlı geri yükleme denemesi ister).
+>
+> - **Y19:** `LoginScreen` Google öncelikli; telefon+OTP **yalnız dev'de** (prod'da bağlantı yok **ve** router kapalı).
+>   SDK `SocialSignInGateway` arkasında; **vazgeçme hata değil**; kayıt gövdesi tek jeton; prod AAB **client id'siz
+>   derlenmez** (üç yönlü gerçek derleme). Canlı Google girişi **Y20**'yi bekliyor.
+> - 🐛 **Gerçek hata (iki katmanlı):** Hangfire **iki süreçte** koşuyordu; panelde `Email:Provider=Dev` olduğu için şüpheli
+>   giriş uyarısı panelde koştuğunda **kalıcı olarak kayboluyordu** (`AlertedAt` işaretleniyordu). → işler **yalnız API**'de
+>   (`runsBackgroundJobs` parametresi). 🐛 Düzeltme panelin sağlığını **503**'e düşürdü (statik `JobStorage.Current`) —
+>   bunu testler değil **canlı yığın** yakaladı (aynı süreçteki API fabrikası statiği kurduğu için test yeşildi).
+> - **Yığın:** Caddy (TLS) · sabit alt ağ = güvenilen vekil ağı (Y4) · FCM dizini salt-okunur (Y3) · e-posta tek çapadan
+>   iki servise (Y14) · panel anahtarları `dpkeys` (12.24d, prod'da yol boşsa panel açılmaz) · yönetim yüzeyleri loopback.
+>   **Yerelde gerçekten ayağa kaldırılıp karşı yönleriyle ölçüldü** (ölçüm düzeneğinin üç hatası sonuç kabul edilmeden
+>   yakalandı).
+> - **Y9** "resmî değildir" ibaresi (Ayarlar → Hakkında). Görünmez sözleşme **90 → 93**. Bozma turu **20/20**.
+>
+> **Sıradaki:** 🔴 yedek (+ geri yükleme denemesi) · Y8 · 12.24b. İnsan: Y1 · Y20 · sunucu · Y6. Ayrıntı:
+> `Progress.md` → `# ✅ PLAY GÜN 3 TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: PLAY GÜN 2 — Y21 · Y12 · Y18 (1 Aralık 2026, üçüncü oturum)
 >
 > **İstek:** "daha hakkımız var — öncelik sırasıyla bir oturuma sığacak kadar daha geliştir, planla, yap,

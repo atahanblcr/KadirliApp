@@ -68,6 +68,11 @@ public class PanelSeedActionTests
         var factory = _factory.WithWebHostBuilder(builder =>
         {
             if (environment is not null) builder.UseEnvironment(environment);
+            // Play Gün 3 (12.24d): panel Production'da anahtar yolu olmadan AÇILMAZ
+            // (PanelDataProtection) — üretimdeki imaj bunu ENV ile verir, test de vermeli.
+            builder.UseSetting(
+                "DataProtection:KeysPath",
+                Path.Combine(Path.GetTempPath(), "kadirliapp-test-dpkeys"));
             builder.ConfigureServices(services => services.AddScoped<IMockDataSeeder>(_ => spy));
         });
 

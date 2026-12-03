@@ -51,6 +51,10 @@ builder.Services.AddControllersWithViews(o =>
     o.Filters.Add<KadirliApp.Web.Common.FileRejectedExceptionFilter>();
 });
 
+// 🟠 12.24d / Play Gün 3: oturum çerezi + antiforgery anahtarları KALICI volume'de.
+// Production'da yol boşsa panel AÇILMAZ (bkz. PanelDataProtection).
+KadirliApp.Web.Common.PanelDataProtection.Configure(builder.Services, builder.Configuration, builder.Environment);
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o => {
         o.LoginPath = "/account/login";
@@ -84,7 +88,9 @@ builder.Services.AddAuthorization(o => {
         .RequireAuthenticatedUser()
         .Build();
 });
-builder.Services.AddInfrastructure(builder.Configuration);
+// 🔴 Panel işleri yalnız KUYRUĞA atar, koşturmaz: koşturan tek süreç API (yayın kapısının
+// denetlediği süreç). Bkz. DependencyInjection.AddInfrastructure(runsBackgroundJobs).
+builder.Services.AddInfrastructure(builder.Configuration, runsBackgroundJobs: false);
 builder.Services.AddApplication();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<KadirliApp.Application.Common.Auditing.IAuditContext, KadirliApp.Web.Common.HttpAuditContext>();
