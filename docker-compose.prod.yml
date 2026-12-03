@@ -68,6 +68,8 @@ services:
       - api
     environment:
       API_DOMAIN: ${API_DOMAIN}
+      # Y8 (Gün 4): kök alan adı — yalnız /gizlilik ve /hesap-silme yayınlanır (Caddyfile).
+      SITE_DOMAIN: ${SITE_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL}
     ports:
       - "80:80"
@@ -93,6 +95,42 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # ── Yedek (Play Gün 4 — 12.24d'nin son kalemi) ─────────────────────────────────────────
+  # 🔴 Yığının tek geri alınamaz varlığı: vatandaş verisi + KVKK rıza kanıtı + `uploads`
+  # (görsellerin TEK kopyası). Açılışta bir kez, sonra her BACKUP_INTERVAL_HOURS saatte:
+  # pg_dump + uploads arşivi → BACKUP_DIR. Her yedek alınır alınmaz karalama bir veritabanına
+  # GERÇEKTEN geri yüklenir (restore.sh verify) — "denenmemiş yedek var sayılmaz" kuralı her
+  # koşuda kendiliğinden işler. Başarısızlık sessiz değildir: healthcheck "unhealthy" olur.
+  # ⚠️ İmaj postgres servisiyle AYNI olmalı: pg_dump sunucudan eski bir ana sürümse REDDEDER.
+  # ⚠️ BACKUP_DIR bir HOST dizinidir ve oradan SUNUCU DIŞINA kopyalanmalıdır — aynı diskteki
+  # yedek disk ölünce onunla ölür (deploy/backup/README.md → "sunucu dışı kopya").
+  backup:
+    image: postgres:15
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    command: ["bash", "/opt/backup/backup.sh", "loop"]
+    volumes:
+      - ./deploy/backup:/opt/backup:ro
+      # Salt-okunur: yedekleyici görsellere hiçbir koşulda yazamaz. Geri yükleme ayrı bir
+      # `run` ile ve hedef volume açıkça verilerek yapılır (README).
+      - uploads:/data/uploads:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    healthcheck:
+      test: ["CMD", "bash", "/opt/backup/healthcheck.sh"]
+      interval: 5m
+      timeout: 30s
+      retries: 1
+      # İlk yedek (dump + doğrulama + arşiv) bitmeden "henüz yedek yok" sağlıksız sayılmasın.
+      start_period: 30m
 
   redis:
     image: redis:7
@@ -156,6 +194,8 @@ services:
       Auth__Phone__Enabled: ${AUTH_PHONE_ENABLED:-false}
       Auth__Social__Enabled: ${AUTH_SOCIAL_ENABLED:-true}
       Auth__Social__Google__ClientIds__0: ${GOOGLE_WEB_CLIENT_ID}
+      # Y8 (Gün 4): /hesap-silme sayfasındaki silme talebi adresi — boşsa guard açılışı durdurur.
+      PublicPages__SupportEmail: ${SUPPORT_EMAIL}
       Hangfire__Dashboard__Username: ${HANGFIRE_USER}
       Hangfire__Dashboard__Password: ${HANGFIRE_PASSWORD}
       <<: *email-env

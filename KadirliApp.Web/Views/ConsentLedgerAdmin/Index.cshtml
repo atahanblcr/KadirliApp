@@ -84,9 +84,18 @@
                     <tr>
                         <td class="px-6 py-4">
                             @* Hesap silinmiş olabilir: kullanıcı satırı anonimleşir ama rıza
-                               KALIR (§7 madde 74) — o yüzden ad boş olabilir ve bu normal. *@
-                            <div class="font-medium text-gray-800">@(row.Username ?? "(silinmiş hesap)")</div>
-                            <div class="text-xs text-gray-500">@row.Phone</div>
+                               KALIR (§7 madde 74). 🐛 12.24b'ye kadar bu dal ERİŞİLEMEZDİ —
+                               sorgu silinmiş kullanıcının satırını hiç getirmiyordu. *@
+                            @if (row.UserDeleted)
+                            {
+                                <div class="font-medium text-gray-500">Silinmiş hesap</div>
+                                <div class="text-xs text-gray-400">Kimlik anonimleştirildi · rıza kanıtı saklanıyor</div>
+                            }
+                            else
+                            {
+                                <div class="font-medium text-gray-800">@(row.Username ?? "(kullanıcı adı yok)")</div>
+                                <div class="text-xs text-gray-500">@row.Phone</div>
+                            }
                         </td>
                         <td class="px-6 py-4">
                             <div class="text-gray-800">@row.DocumentTitle</div>

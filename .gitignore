@@ -47,6 +47,9 @@ cookies.txt
 # a165a62'deki `git add -A` 35 yenisini geri doldurdu. Kapı olmadan silmek işe yaramıyor.
 # Klasörü LocalFileStorageService kendi oluşturuyor; repoda durmasına gerek yok.
 uploads/
+# Play Gün 4 — üretim yedekleri (docker-compose.prod.yml → backup). Vatandaş verisi + KVKK
+# rıza kanıtı taşır; depo HERKESE AÇIK.
+backups/
 
 # ---- Yerel sırlar (isteğe bağlı: gerçek sırlar buraya konursa) ----
 appsettings.*.Local.json

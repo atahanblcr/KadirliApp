@@ -103,6 +103,77 @@ public class ProductionStackTests
     }
 
     /// <summary>
+    /// Play Gün 4 — pg_dump, sunucudan daha eski bir ana sürümse yedek almayı REDDEDER. Postgres
+    /// imajı yükseltilip yedekleyicininki unutulursa ilk gece yedek düşer; bu kilit o günü öne çeker.
+    /// </summary>
+    [Fact]
+    public void Backup_UsesTheSamePostgresImage_AsTheDatabase()
+    {
+        var image = Regex.Match(Service("postgres"), @"image: (\S+)").Groups[1].Value;
+        image.Should().NotBeEmpty();
+        Service("backup").Should().Contain($"image: {image}\n");
+    }
+
+    [Fact]
+    public void Backup_ReadsUploadsReadOnly_WritesToTheBackupDir_AndReportsItsHealth()
+    {
+        var backup = Service("backup");
+        backup.Should().Contain("- uploads:/data/uploads:ro",
+            "yedek görsellerin TEK kopyasını da almalı ve ona hiçbir koşulda yazamamalı");
+        backup.Should().Contain("- ${BACKUP_DIR:-./backups}:/backups");
+        backup.Should().Contain("/opt/backup/healthcheck.sh", "başarısız yedek sessiz kalmamalı (unhealthy)");
+        backup.Should().Contain("postgres: { condition: service_healthy }");
+        foreach (var script in new[] { "backup.sh", "restore.sh", "healthcheck.sh" })
+            File.Exists(Path.Combine(Root, "deploy", "backup", script)).Should().BeTrue(script);
+
+        Service("api").Should().Contain("- uploads:/app/uploads", "yedeklenen volume uygulamanın yazdığı volume olmalı");
+    }
+
+    /// <summary>
+    /// Yedek dizini depo kökünde (<c>./backups</c>) doğar: <c>.dockerignore</c>'da değilse sonraki
+    /// her imaj derlemesi bütün vatandaş verisini bir imaj katmanına gömer; <c>.gitignore</c>'da
+    /// değilse herkese açık depoya bir <c>git add -A</c> uzaklıktadır (11.18 sızıntısının sınıfı).
+    /// </summary>
+    [Fact]
+    public void BackupDirectory_NeverEntersAnImage_OrTheRepository()
+    {
+        var dockerIgnore = File.ReadAllLines(Path.Combine(Root, ".dockerignore")).Select(l => l.Trim());
+        var gitIgnore = File.ReadAllLines(Path.Combine(Root, ".gitignore")).Select(l => l.Trim());
+        dockerIgnore.Should().Contain("backups/");
+        gitIgnore.Should().Contain("backups/");
+    }
+
+    /// <summary>
+    /// Y8 (Gün 4) — gizlilik adresi DÖRT dosyaya dağılmış tek bir gerçektir: mobilin derlemeye gömülü
+    /// sabiti (<c>env.dart</c>), şablonun alan adları, Caddy'nin kök alan adında açtığı yollar ve
+    /// API'nin rotaları. Biri kayarsa mağazadaki sürümün gizlilik bağlantısı 404'e düşer — ve
+    /// gömülü olduğu için o sürümde geri alınamaz.
+    /// </summary>
+    [Fact]
+    public void PublicPageAddresses_AgreeAcrossMobile_Template_Proxy_AndApi()
+    {
+        string TemplateValue(string key) =>
+            Regex.Match(Template, $@"(?m)^{key}=(\S+)").Groups[1].Value;
+        var env = File.ReadAllText(Path.Combine(Root, "mobile", "lib", "core", "config", "env.dart"));
+        string DartConst(string name) =>
+            Regex.Match(env, $@"{name}\s*=\s*'([^']+)'").Groups[1].Value;
+
+        DartConst("_prodBaseUrl").Should().Be($"https://{TemplateValue("API_DOMAIN")}");
+        DartConst("privacyPolicyUrl").Should().Be($"https://{TemplateValue("SITE_DOMAIN")}/gizlilik");
+
+        var caddy = File.ReadAllText(Path.Combine(Root, "deploy", "Caddyfile"));
+        var site = Regex.Match(caddy, @"(?ms)^\{\$SITE_DOMAIN\} \{(.*?)^\}").Groups[1].Value;
+        site.Should().Contain("@public path /gizlilik /hesap-silme");
+        site.Should().Contain("respond \"Bulunamadı\" 404", "kök alan adında API'nin geri kalanı yayınlanmaz");
+
+        var routes = typeof(KadirliApp.Api.Controllers.PublicPagesController).GetMethods()
+            .SelectMany(m => m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), false))
+            .Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Select(a => a.Template).ToList();
+        routes.Should().BeEquivalentTo(new[] { "/gizlilik", "/hesap-silme" },
+            "Caddy'nin açtığı yollar ile API'nin rotaları aynı küme olmalı");
+    }
+
+    /// <summary>
     /// 🔑 <b>İki yönlü şablon kilidi</b> — Y14'ün sınıfı: şablon bir değişken önerir, compose onu
     /// konteynere hiç geçirmez (ya da tersi: compose zorunlu bir değişken ister, şablon söylemez).
     /// İki hâlin de belirtisi açılışta değil, ilk kullanımda çıkar.

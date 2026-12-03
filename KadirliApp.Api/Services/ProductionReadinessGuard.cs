@@ -199,6 +199,16 @@ public static class ProductionReadinessGuard
                 "(KARAR 1): Auth__Social__Enabled=true + Auth__Social__Google__ClientIds__0=<web client id>.");
         }
 
+        // 11) Y8 (Play Gün 4) — /hesap-silme sayfasının tek işlevli parçası bu adres: Play, uygulamayı
+        // yeniden kurmadan silme talebi açılabilmesini şart koşuyor. Boşsa sayfa AÇILIR, 200 döner ve
+        // "(yapılandırılmadı)" yazar — mağaza incelemesine kadar kimse fark etmez.
+        if (string.IsNullOrWhiteSpace(cfg["PublicPages:SupportEmail"]))
+        {
+            blockers.Add(
+                "PublicPages:SupportEmail boş → /hesap-silme sayfasında silme talebi gönderilecek bir adres yok " +
+                "(Google Play hesap silme şartı). Ayrı bir destek adresi verin: PublicPages__SupportEmail.");
+        }
+
         if (blockers.Count > 0)
         {
             var message = "Production yapılandırması yayına uygun değil — " +

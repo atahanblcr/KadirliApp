@@ -364,17 +364,25 @@ telefon+OTP **yalnız dev'de** (prod'da bağlantı yok **ve** router kapalı), p
 (`HangfireClientInitializer`). Yığın: Caddy TLS · sabit alt ağ = güvenilen vekil ağı (Y4) · FCM (Y3) · SMTP çapası (Y14) ·
 panel DataProtection anahtarları kalıcı (12.24d) · yönetim yüzeyleri loopback — **yerelde ayağa kaldırılıp iki yönlü ölçüldü**.
 
-**1392 backend + 941 mobil test, 93 görünmez sözleşme.**
+**✅ PLAY GÜN 4 bitti (3 Ara 2026, ikinci oturum) — koddaki son üç kalem.** 🔴 **Yedek** (`deploy/backup/` + compose
+`backup` servisi): her yedek karalama bir veritabanına **geri yüklenerek** doğrulanır, geri yüklemenin tek sahibi `restore.sh`,
+başarısızlık **unhealthy**; canlı tatbikatta boş Postgres'e geri yüklenip API üstünde açıldı → **61 tablo aynı**. 🐛 İlk taslak
+`if run_once` yüzünden bozuk yedeği **başarılı** sayıyordu (bash `set -e` tuzağı, ölçüldü). 🔴 **12.24b**: rıza defteri silinmiş
+hesabın satırını artık gösteriyor (`IgnoreQueryFilters`); 🔬 EF'in "15 uyarı"sı eksik — bağımlı başına tek uyarı, gerçekte
+**19** riskli ilişki, tasnif **modelden** türeyen testte. 🟠 **Y8** `/gizlilik` + `/hesap-silme` **API'de** (betiksiz CSP, destek
+adresi guard'da zorunlu, Caddy kök alan adında yalnız iki yol). → **Kod tarafında Play iç testine kadar açık 🔴/🟠 yok.**
 
-🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** — Apple hâlâ yok, yalnız Play'den teste
+**1408 backend + 941 mobil test, 96 görünmez sözleşme.**
+
+🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** *(3 Ara: Gün 4 ile koddaki 🔴/🟠 kalemler bitti — kalan insan işi)* — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
 maddelerin önceliği + Play Console taslağı + gün gün sıra). 🔑 **Aynı gün iki ürün kararı:**
 **KARAR 1** — SMS'li giriş **kapanıyor**, vatandaş girişi **Google ile** (iOS'ta + Apple; 12.7'nin
 *"telefon çıpa"* kararı bilerek geri alındı, §7 madde 70 tersine döner; backend OTP'si **silinmez,
 bayrakla kapanır**) · **KARAR 2** — vefat ilanını **yalnız yönetim** yayınlar, vatandaşın
-`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y3 · Y4 · Y9 · Y10 · Y11 · Y12 · Y14 · Y18 · Y19 · Y21 · TLS kodu · DataProtection kapandı):
+`/vefat-bildir` → `POST /v1/deaths` yolu kalkar. 🔴 Önce (✅ 12.24a · Y2 · Y3 · Y4 · Y9 · Y10 · Y11 · Y12 · Y14 · Y18 · Y19 · Y21 · TLS kodu · DataProtection · **yedek · Y8 · 12.24b** kapandı):
 **Y1** `kadirli.app` alan adı **kayıtlı değil** · **Y6** gerçek mahalle listesi · **Y20** OAuth + **üç SHA-1** ·
-🔴 **yedek** (+ bir kez geri yükleme denemesi) · Y8 sayfaları · sunucu + DNS.
+sunucu + DNS (+ `SITE_DOMAIN`) · `SUPPORT_EMAIL` · yedeğin **sunucu dışı** kopyası (✅ yedek · Y8 · 12.24b **Gün 4'te kapandı**).
 Ayrıca **12.25** (cihaz saati, 31 Ağu) açık — ölçüldü, karar bekliyor.
 
 **⏭️ Sırada (Play hedefinden sonra — 12.8'in Google ayağı artık Play hedefinin içinde, Y19):** 12.8 sosyal
@@ -427,6 +435,12 @@ gerekir; modül değilse **rolsüz** `[Authorize]` yaz.
 ayara (e-posta, push, dış servis) dayanıyorsa o ayar **API'ye** geçmeli; panele de gerekiyorsa (panelden senkron
 kullanım) compose'da **çapa** ile ikisine birden. ⚠️ `JobStorage.Current` **statiktir** — onu okuyan bir davranışı test
 sürecinde ölçemezsin, aynı süreçteki API fabrikası onu zaten kurmuştur.
+⚠️ **Bir varlığa soft-delete süzgeci ya da süzgeçli bir varlığa zorunlu ilişki eklersen** `QueryFilterRelationshipTests`
+kırmızıya döner — bilerek: bağımlıdan asıla gezinen her sorgu silinmiş asılın satırlarını **sessizce** eler. Kararı tabloya yaz;
+kanıt/istatistikse o gezintiyi yazan sorgu `IgnoreQueryFilters()` kullanmalı (12.24b: KVKK rıza kanıtı böyle kayboluyordu).
+⚠️ EF'in açılış uyarısına **güvenme** — bağımlı başına yalnız ilk gezintiyi söylüyor (15 uyarı, 19 ilişki).
+⚠️ **Kabuk betiği yazarken** (`deploy/`): `if f` / `f || …` bağlamında çağrılan fonksiyonun içinde `set -e` **çalışmaz** —
+başarısız adım sessizce geçer ve son komutun başarısı sonucu belirler. Hata yönü önemli bir koşuyu **ayrı bir süreçte** çağır.
 ⚠️ **`.env.prod.example`'a bir değişken eklerken compose'un onu konteynere geçirdiğini doğrula** (ya da tersi) —
 `ProductionStackTests` iki yönü de kilitliyor; compose `.env`'i yalnız **yerine koyma** için okur (Y14).
 ⚠️ **Açılışta çalışan bir iş** (göç, seed, ısınma) yazarsan kilidi **veritabanına** koy
@@ -534,7 +548,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (93 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (96 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -542,7 +556,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 93 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 96 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -608,7 +622,10 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 **92** → `Unit/Deploy/ProductionStackTests.cs` (şablon ↔ compose **iki yönlü** + yığının dört kararı) +
 `Unit/Web/PanelDataProtectionTests.cs`,
 **93 istemci tarafı** → `mobile/test/features/auth/social_sign_in_test.dart` (Google girişi · telefon bayrağı **iki yönlü**) +
-`mobile/test/release/release_config_test.dart` (client id kapısı).
+`mobile/test/release/release_config_test.dart` (client id kapısı),
+**94** → `Integration/Deploy/BackupScriptTests.cs` (betiğin **kendisi**, gerçek `postgres:15`'te) + `Unit/Deploy/ProductionStackTests.cs`,
+**95** → `Unit/Infrastructure/QueryFilterRelationshipTests.cs` (**kapsam EF modelinden**) + `Integration/Legal/LegalConsentTests.cs`,
+**96** → `Integration/Legal/PublicPagesTests.cs` + `Unit/Deploy/ProductionStackTests.cs` (adres dört dosyada) + `Unit/Api/ProductionReadinessGuardTests.cs`.
 
 ## Değişmez kurallar
 

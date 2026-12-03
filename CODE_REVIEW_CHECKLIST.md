@@ -153,6 +153,8 @@
 | Yeni jsonb kolon DTO'da doğru tipte mi temsil ediliyor? | `places.amenities` gibi `jsonb` bir DTO'da `string` olarak modellenmişse yanıt "JSON içeren metin" döner, nesne değil — bilinçli olmalı ve dokümante edilmeli. | ARCHITECTURE.md §7 madde 5 |
 | Index gerekliliği analiz edildi mi? | Yeni sık sorgulanan kolon (özellikle filtre/arama alanı) için index düşünüldü mü. | Genel DB pratiği |
 | Foreign key / normalizasyon kuralları uygulanmış mı? | Yeni tablo ilişkileri FK ile kurulmalı, gereksiz veri tekrarından kaçınılmalı. | Genel DB pratiği |
+| Bağımlıdan **soft-delete süzgeçli** bir asıla gezinen sorgu, silinmiş asılın satırlarını **sessizce** eliyor mu — ve bu isteniyor mu? | Zorunlu gezinti EF'te iç birleşimdir. Bağımlı bir **kanıt/istatistikse** (rıza, görüntüleme, çağrı) sorgu `IgnoreQueryFilters()` yazmalı — 12.24b'de KVKK rıza kanıtı defterden böyle kayboluyordu. EF'in açılış uyarısı **eksik** (bağımlı başına tek uyarı); kararın yeri `QueryFilterRelationshipTests`. | ARCHITECTURE.md §7 madde 95 |
+| Yeni bir kalıcı veri (volume/tablo) **yedeğin kapsamında** mı? | `backup` servisi Postgres'i ve `uploads`'ı yedekler. Yeni bir adlandırılmış volume kullanıcı verisi taşıyorsa ya yedeğe eklenmeli ya da neden gerekmediği `deploy/backup/README.md` tablosuna yazılmalı. | ARCHITECTURE.md §7 madde 94 |
 
 ---
 

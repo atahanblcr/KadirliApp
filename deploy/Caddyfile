@@ -16,3 +16,17 @@
 	encode zstd gzip
 	reverse_proxy api:8080
 }
+
+# Y8 (Play Gün 4) — kök alan adı: mağazaların istediği iki herkese açık sayfa. Uygulamaya gömülü
+# adres https://<SITE_DOMAIN>/gizlilik (mobile/lib/core/config/env.dart). Kök alan adında API'nin
+# GERİ KALANI yayınlanmaz — yalnız bu iki yol; gerisi 404.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	@public path /gizlilik /hesap-silme
+	handle @public {
+		reverse_proxy api:8080
+	}
+	handle {
+		respond "Bulunamadı" 404
+	}
+}

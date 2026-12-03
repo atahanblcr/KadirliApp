@@ -1,5 +1,25 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: PLAY GÜN 4 — yedek + tatbikat · 12.24b · Y8 (3 Aralık 2026, ikinci oturum)
+>
+> **İstek:** ayağa kaldır → dokümanları oku → panonun kod kalemlerini öncelikle bir oturuma sığacak kadar yap → doküman +
+> commit + push. Plan: 🔴 yedek → 🔴 12.24b → 🟠 Y8. **Üçü de kapandı → kod tarafında Play iç testine kadar açık 🔴/🟠 yok.**
+>
+> - **Yedek** (`deploy/backup/` + compose `backup` servisi): her yedek karalama bir veritabanına **geri yüklenerek** doğrulanır;
+>   geri yüklemenin tek sahibi `restore.sh`. 🐛 İlk taslak `if run_once` → bash `set -e`'yi kapatıyor → bozuk yedek
+>   **başarılı** sayılıyordu (ölçüldü). Canlı tatbikat: boş Postgres'e geri yükleme, API onun üstünde, **61 tablo aynı**
+>   (ilk karşılaştırmanın iki "eşleşmesi" boş listeydi — vakum yakalandı, karşı yön koşuldu).
+> - **12.24b**: defter `IgnoreQueryFilters` + `UserDeleted`; okunabilirlik testi (eski test bozmalarda yeşil kaldı). 🔬 EF
+>   bağımlı başına **tek** uyarı yazıyor → 15 değil **19** riskli ilişki; tasnif **modelden** türeyen testte.
+> - **Y8**: `/gizlilik` + `/hesap-silme` **API'de** (panel değil), betiksiz CSP, destek adresi guard'da zorunlu, Caddy kök alan
+>   adında yalnız iki yol, adres dört dosyada kilitli. Canlı: `/gizlilik` 404 — gizlilik + KVKK metninin **hiç sürümü yok**.
+> - Görünmez sözleşme **93 → 96**. Bozma turu **12/12** (biri ikinci denemede).
+>
+> **Sıradaki:** insan işleri (`Progress.md` → `0c` madde 10: `SITE_DOMAIN` DNS · `SUPPORT_EMAIL` · yedeğin sunucu dışı kopyası ·
+> metinlerin yayını) + Y1 · Y20 · sunucu · Y6. Kod (⚪): 12.24c · 12.24e · 12.25 · Y17. Ayrıntı: `# ✅ PLAY GÜN 4 TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: PLAY GÜN 3 — Y19 + yığının kodu (Y3 · Y4 · Y14 · DataProtection · TLS) + Y9 (3 Aralık 2026)
 >
 > **İstek:** ayağa kaldır → dokümanları oku → panodaki işleri öncelikle bir oturuma sığacak kadar yap. Plan: **Y19** (Gün 2'nin

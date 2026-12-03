@@ -4,10 +4,10 @@
 > *kilidinin cinsine* göre etiketler. Soru "testi var mı?" değil (hepsinin var),
 > **"kilidi sahte mi?"**
 >
-> 📌 **Bugün 93 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
+> 📌 **Bugün 96 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
 > denetimden sonra Faz 12.7'de, **71–74** Faz 12.16'da, **75–77** Faz 12.17'de,
 > **78–80** Faz 12.19'da, **81** Faz 12.20a'da, **82** Faz 12.21b'de, **83–84** Faz 12.22'de
-> **85–86** Faz 12.23'te, **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) ve **91–93** 3 Ara 2026'da (Play Gün 3 + Y19) eklendi — hepsinin kaydı bu dosyanın
+> **85–86** Faz 12.23'te, **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) **91–93** 3 Ara 2026'da (Play Gün 3 + Y19) ve **94–96** aynı gün (Play Gün 4 — yedek · 12.24b · Y8) eklendi — hepsinin kaydı bu dosyanın
 > sonundaki bölümlerde.
 >
 > **Bu dosya kalıcıdır.** Sonraki oturumlar baştan tasnif etmez, buradan devam eder.
@@ -539,7 +539,28 @@ Bozma turu: 91 **2/2**, 92 **8/8**, 93 **7/7**, DataProtection **3/3** kırmız�
 
 ---
 
-📌 **Risk dağılımı bugün: 🟢🟢 7 · 🟢 81 · 🟠 5 · 🔴 0** (93 madde).
+## Play Gün 4 — yedek · rıza defteri / süzgeç tasnifi · herkese açık sayfalar (3 Aralık 2026)
+
+| # | Sözleşme | Kilit cinsi | Kilidi taşıyan dosya(lar) | Risk |
+|---|---|---|---|---|
+| 94 | Yedek ancak **geri yüklenebildiği ölçüldükten sonra** yedektir; yarım dosya yedek adı taşımaz; rotasyon yeni doğrulandıktan sonra; başarısızlık unhealthy; geri yükleme onaylı, açık bağlantıda ret, eskiyi saklar; imaj = postgres servisininki | **Davranış — betiğin kendisi gerçek `postgres:15`'te** + yapılandırma taraması | `Integration/Deploy/BackupScriptTests.cs` · `Unit/Deploy/ProductionStackTests.cs` + 3 Ara canlı tatbikat (61 tablo aynı, karşı yönü ölçüldü) | 🟢 |
+| 95 | Süzgeçli asıla zorunlu gezinen **her** ilişkinin yazılı kararı var (kapsam **EF modelinden**, 19 ilişki — EF'in kendi uyarısı 15'ini söylüyor); rıza defteri silinmiş hesabın satırını gösterir | **Yapısal — modelden türer, iki yönlü** + **davranış (iki yönlü)** | `Unit/Infrastructure/QueryFilterRelationshipTests.cs` · `Integration/Legal/LegalConsentTests.cs` | 🟢🟢 |
+| 96 | `/gizlilik` + `/hesap-silme` API'de, anonim, betiksiz CSP; yayın yoksa 404; destek adresi Production'da zorunlu; gizlilik adresi mobil ↔ şablon ↔ Caddy ↔ rotalar **aynı** | **Davranış** + **çapraz dosya taraması** (rotalar yansımayla) | `Integration/Legal/PublicPagesTests.cs` · `Unit/Deploy/ProductionStackTests.cs` · `Unit/Api/ProductionReadinessGuardTests.cs` | 🟢 |
+
+🐛 **94 yazılırken iki kez aynı sınıfa düşüldü — biri üründe, biri testte.** Betik koşuyu `if run_once` ile çağırıyordu
+(bash orada `set -e`'yi kapatır → bozuk yedek "başarılı"); testin kurulum betiği `set -e`'siz yazılmıştı (düşen `psql`,
+başarılı bir `echo`nun arkasında kayboldu → testler yanlış sebepten kırmızıydı). İkisi de **son komutun başarısının
+öncekilerin başarısızlığını örtmesi**. Ayrıca tatbikatta 8 uçtan 2'sinin "aynı" çıkması **vakumdu** (ikisi de boş liste)
+→ ölçü tablo düzeyine taşındı ve tek satır silinerek ayırt ettiği gösterildi.
+🔬 **95'in asıl bulgusu kapsamdı:** "15 uyarıyı tasnif et" planı kapsamı **uyarı metninden** alıyordu; EF bağımlı başına
+yalnız ilk gezintiyi raporladığı için dört ilişki hiç görünmüyordu. Kapsam modelden türetilince 19 çıktı
+(*kapsam nereden geliyor?* — denetim derslerinin birinci sorusu).
+Bozma turu: 94 **5/5** (biri ikinci denemede: rotasyon bozması `pipefail` yüzünden **her** koşuyu düşürüyordu, yani
+yanlış sebepten kırmızıydı), 95 **4/4** (eski test ikisinde de yeşil kaldı), 96 **3/3** (CSP · guard · mobil adres).
+
+---
+
+📌 **Risk dağılımı bugün: 🟢🟢 8 · 🟢 83 · 🟠 5 · 🔴 0** (96 madde).
 ⚠️ Beş 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
 (yanlış iddiayı yakalayamaz), madde 85–86, **90** ve **92** (istemci tarafı koşucu ya da yapılandırmanın
 *yazısını* denetler, Android'in/Gradle'ın/Docker'ın davranışını değil).

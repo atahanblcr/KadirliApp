@@ -45,7 +45,15 @@ public class GetConsentLedgerQueryHandler : IRequestHandler<GetConsentLedgerQuer
         var page = request.Page < 1 ? 1 : request.Page;
         var size = request.PageSize is < 1 or > 100 ? 20 : request.PageSize;
 
+        // 🔴 12.24b — IgnoreQueryFilters ŞART ve bu defterin varlık sebebi.
+        // `User`'ın soft-delete süzgeci var, `UserConsent`'in yok; zorunlu `c.User` gezintisi EF'te
+        // İÇ BİRLEŞİM üretir → hesabını silen vatandaşın rıza satırı defterden SESSİZCE düşüyordu
+        // ve ekran "Henüz hiç rıza kaydı yok" diyordu (20 Ağu denetimi, kontrollü deney: 3 → 0).
+        // Oysa §7 madde 74: hesap silinince rıza KALIR — kimlik kişisel veridir, rıza KANITTIR.
+        // Kanıtı tutup gösterememek, tutmamakla aynı şeydir. Defter yalnız admin'e açık ve kimlik
+        // zaten anonimleştirilmiş (10.8), yani süzgeci kaldırmak hiçbir kişisel veriyi açmaz.
         var query = _uow.Repository<UserConsent>().Query()
+            .IgnoreQueryFilters()
             .Include(c => c.DocumentVersion!).ThenInclude(v => v.Document!)
             .Include(c => c.User!)
             .AsQueryable();
@@ -79,7 +87,9 @@ public class GetConsentLedgerQueryHandler : IRequestHandler<GetConsentLedgerQuer
                 Id = c.Id,
                 UserId = c.UserId,
                 Username = c.User!.Username,
-                Phone = c.User!.Phone,
+                // Silinmiş hesabın telefonu "del…" yer tutucusudur (10.8) — gösterilmez.
+                Phone = c.User!.DeletedAt == null ? c.User!.Phone : null,
+                UserDeleted = c.User!.DeletedAt != null,
                 DocumentTitle = c.DocumentVersion!.Document!.Title,
                 DocumentType = c.DocumentVersion!.Document!.Type,
                 VersionNumber = c.DocumentVersion!.VersionNumber,

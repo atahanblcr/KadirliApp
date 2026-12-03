@@ -183,6 +183,13 @@ public class ConsentLedgerRowDto
     public Guid UserId { get; set; }
     public string? Username { get; set; }
     public string? Phone { get; set; }
+
+    /// <summary>
+    /// 12.24b — kullanıcı hesabını silmiş. Satır yine de döner (§7 madde 74: rıza KANITTIR) ve
+    /// panel onu "silinmiş hesap" olarak çizer.
+    /// </summary>
+    public bool UserDeleted { get; set; }
+
     public string DocumentTitle { get; set; } = default!;
     public string DocumentType { get; set; } = default!;
     public int VersionNumber { get; set; }

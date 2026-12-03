@@ -8,6 +8,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
 using FluentAssertions;
+using MediatR;
+using KadirliApp.Application.Features.Legal.Queries;
 using KadirliApp.Domain.Entities;
 using KadirliApp.Domain.Enums;
 using KadirliApp.Infrastructure.Persistence;
@@ -519,5 +521,49 @@ public class LegalConsentTests : IClassFixture<CustomWebApplicationFactory>, IAs
                 "dayanağı kaybolur. Bu, sosyal kimlik kararının bilinçli TERSİDİR.");
             consent!.Granted.Should().BeTrue();
         });
+    }
+
+    /// <summary>
+    /// 🔴 <b>12.24b — kanıt saklanıyor ama OKUNABİLİYOR MU?</b> Yukarıdaki test satırı doğrudan
+    /// <c>UserConsent</c> üzerinden sorgular (gezinti yok → süzgeç devreye girmez), yani
+    /// <b>saklanmayı</b> ölçer. Sözleşme ise <i>"kanıt kaybolmaz"</i> der ve kanıtı okuyabilen
+    /// tek ekran <b>rıza defteridir</b>. 20 Ağu denetiminde ölçüldü: defter silinmiş hesabın
+    /// satırını iç birleşimle eliyordu ve ekran <i>"Henüz hiç rıza kaydı yok"</i> diyordu —
+    /// eski test o sırada <b>yeşildi</b>.
+    /// </summary>
+    /// <remarks>
+    /// İki yönlü: silmeden ÖNCE satır "silinmiş" değildir ve telefonu taşır — yoksa her satırı
+    /// silinmiş gösteren bir gerçekleme de yeşil kalırdı.
+    /// </remarks>
+    [Fact]
+    public async Task DeletingTheAccount_KeepsTheConsentReadableInTheLedger()
+    {
+        var (access, userId, phone) = await RegisteredUserAsync();
+
+        var before = await LedgerAsync(userId);
+        before.Should().NotBeEmpty();
+        before.Should().OnlyContain(r => !r.UserDeleted && r.Phone == phone);
+
+        (await AuthedClient(access).DeleteAsync("/v1/users/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var after = await LedgerAsync(userId);
+        after.Select(r => r.Id).Should().BeEquivalentTo(before.Select(r => r.Id),
+            "hesap silinince rıza kanıtı defterden DÜŞMEMELİ (§7 madde 74)");
+        after.Should().OnlyContain(r => r.UserDeleted && r.Phone == null && r.Username == null,
+            "kimlik anonimleştirildi; 'del…' yer tutucusu telefon diye gösterilmez");
+
+        // Süzgeçsiz (panelin varsayılan) görünümünde de — kullanıcı süzgeci tek giriş yolu değil.
+        using var scope = _factory.Services.CreateScope();
+        var all = await scope.ServiceProvider.GetRequiredService<ISender>()
+            .Send(new GetConsentLedgerQuery { PageSize = 100 });
+        all.Items.Select(r => r.Id).Should().Contain(before.Select(r => r.Id));
+    }
+
+    private async Task<List<KadirliApp.Application.Features.Legal.Dtos.ConsentLedgerRowDto>> LedgerAsync(Guid userId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var page = await scope.ServiceProvider.GetRequiredService<ISender>()
+            .Send(new GetConsentLedgerQuery { UserId = userId, PageSize = 100 });
+        return page.Items.ToList();
     }
 }

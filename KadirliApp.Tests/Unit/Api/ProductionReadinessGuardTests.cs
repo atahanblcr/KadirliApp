@@ -40,6 +40,8 @@ public class ProductionReadinessGuardTests
         ["Hangfire:Dashboard:Password"] = "guclu-parola",
         ["FileStorage:BaseUrl"] = "",
         ["Fcm:Provider"] = "Firebase",
+        // Y8: /hesap-silme sayfasının silme talebi adresi.
+        ["PublicPages:SupportEmail"] = "destek@ornek.com",
         // Faz 12.2: uyarı e-postası varsayılan olarak AÇIK; açıkken sağlayıcı "Dev"
         // olamaz (uyarılar sessizce kimseye gitmez). Sağlıklı yapılandırma gerçek
         // sağlayıcıyı bağlar.
@@ -233,6 +235,21 @@ public class ProductionReadinessGuardTests
         var act = () => Validate(settings);
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*Hangfire*");
+    }
+
+    /// <summary>
+    /// Y8 — boş destek adresiyle /hesap-silme sayfası 200 döner ama silme talebi gönderilecek yer yoktur.
+    /// İki yönlü: aynı yapılandırma adresle açılıyor (sağlıklı senaryo testleri).
+    /// </summary>
+    [Fact]
+    public void Destek_adresi_bossa_uygulama_acilmaz()
+    {
+        var settings = HealthyProductionSettings();
+        settings["PublicPages:SupportEmail"] = " ";
+
+        var act = () => Validate(settings);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*PublicPages:SupportEmail*");
     }
 
     [Fact]

@@ -34,6 +34,11 @@ KadirliApp.Web/tailwind.config.js
 # ── Sırlar ve kullanıcı verisi (yukarıdaki 🔴) ───────────────────────────────
 secrets/
 uploads/
+# Play Gün 4 — yedekler (docker-compose.prod.yml → backup, BACKUP_DIR). Varsayılan dizin depo
+# kökünde: dışlanmazsa sonraki her `build` bütün veritabanı + görsel arşivini bağlama taşır ve
+# vatandaş verisi bir imaj katmanına (yani imajı çeken herkese) gömülür.
+backups/
+deploy/backup/
 **/google-services.json
 **/GoogleService-Info.plist
 
