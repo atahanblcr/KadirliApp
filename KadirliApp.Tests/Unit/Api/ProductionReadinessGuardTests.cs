@@ -126,6 +126,47 @@ public class ProductionReadinessGuardTests
         act.Should().Throw<InvalidOperationException>().WithMessage("*Sms:Provider*");
     }
 
+    // ── 3 Ara 2026: e-posta + kod ile giriş (§7 madde 98) — iki yönlü ──
+
+    [Fact]
+    public void Email_login_with_real_smtp_opens_and_counts_as_a_login_path()
+    {
+        var settings = HealthySocialOnlySettings();
+        settings["Auth:Social:Enabled"] = "false";   // tek yol e-posta
+        settings["Auth:Email:Enabled"] = "true";
+        settings["Otp:DevMode"] = "false";
+
+        var act = () => Validate(settings);
+
+        act.Should().NotThrow("gerçek SMTP + DevMode kapalı = sağlıklı e-posta girişi");
+    }
+
+    [Fact]
+    public void Email_login_with_dev_mail_provider_is_a_blocker()
+    {
+        var settings = HealthySocialOnlySettings();
+        settings["Auth:Email:Enabled"] = "true";
+        settings["Otp:DevMode"] = "false";
+        settings["Email:Provider"] = "Dev";
+        settings["Security:AlertEmailEnabled"] = "false"; // yalnız e-posta girişinin kendi kapısı ölçülsün
+
+        var act = () => Validate(settings);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Auth:Email:Enabled=true iken Email:Provider=Dev*");
+    }
+
+    [Fact]
+    public void Email_login_with_otp_dev_mode_is_a_blocker()
+    {
+        var settings = HealthySocialOnlySettings();
+        settings["Auth:Email:Enabled"] = "true";
+        settings["Otp:DevMode"] = "true";
+
+        var act = () => Validate(settings);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Auth:Email:Enabled=true iken Otp:DevMode=true*");
+    }
+
     private static Dictionary<string, string?> HealthySocialOnlySettings()
     {
         var s = HealthyProductionSettings();

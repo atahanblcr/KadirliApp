@@ -57,6 +57,15 @@ public static class PushPreferenceTopics
 
         PushCampaignSources.Announcement => u => u.NotificationPreferences.Announcements,
 
+        // 🔑 Bildirim tercihleri turu (3 Ara 2026): bu üç anahtar 11.5'ten beri ayarlar
+        // ekranındaydı ama arkalarında HİÇBİR gönderim yoktu — kullanıcıya verilmiş ama
+        // tutulmayan bir sözdü. Artık her biri yayın anında kendi ekseninde gider.
+        // ⚠️ Eczane ve İlan anahtarları bilerek eşlenmedi (ürün kararı: o ikisine push
+        // yok) — mobil onları artık çizmiyor; alanlar kontrat gereği DTO'da duruyor (§5).
+        PushCampaignSources.Death => u => u.NotificationPreferences.Deaths,
+        PushCampaignSources.Event => u => u.NotificationPreferences.Events,
+        PushCampaignSources.Campaign => u => u.NotificationPreferences.Campaigns,
+
         // Bilinmeyen kaynak → bugünkü davranış (yukarıdaki uyarı).
         _ => u => u.NotificationPreferences.Announcements
     };

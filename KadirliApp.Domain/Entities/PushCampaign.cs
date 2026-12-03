@@ -139,6 +139,25 @@ public static class PushCampaignSources
     /// </remarks>
     public const string News = "news";
 
+    /// <summary>
+    /// Bildirim tercihleri turu (3 Ara 2026) — içerik <b>yayına çıktığında</b> (onay ya da
+    /// panelden doğrudan yayınlı oluşturma) kendiliğinden giden, kayıt başına <b>tek</b>
+    /// bildirim. Üçü de kendi tercih eksenine bağlı (<c>PushPreferenceTopics</c>) ve üçünün
+    /// de "bir kez" kuralı kısmi unique indeksle veritabanında
+    /// (<c>ix_push_campaigns_publication_source_id_unique</c>).
+    /// </summary>
+    public const string Death = "death";
+
+    /// <inheritdoc cref="Death"/>
+    public const string Event = "event";
+
+    /// <inheritdoc cref="Death"/>
+    public const string Campaign = "campaign";
+
+    /// <summary>Yayın anında kendiliğinden gönderilen kaynaklar — "bir kez" indeksinin kapsamı.</summary>
+    public static readonly IReadOnlySet<string> Publication =
+        new HashSet<string>(StringComparer.Ordinal) { Death, Event, Campaign };
+
     public static readonly IReadOnlySet<string> All =
-        new HashSet<string>(StringComparer.Ordinal) { Announcement, PowerOutage, Manual, News };
+        new HashSet<string>(StringComparer.Ordinal) { Announcement, PowerOutage, Manual, News, Death, Event, Campaign };
 }

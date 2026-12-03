@@ -7,8 +7,9 @@ import 'models/news_article.dart';
 /// "Kaydedilenler" listesinin **yerel** deposu (plan dışı ek, 12.14).
 ///
 /// ## Neden sunucuda değil
-/// Sunucuda tutmak `[Authorize]` demek olurdu; bu uygulamada **misafir gezinme
-/// birinci sınıf** (11.3 kararı) ve "sonra okurum" en çok misafirin ihtiyacı.
+/// 12.14'te gerekçe *"misafir gezinme birinci sınıf"* idi; KARAR 3 (3 Ara 2026)
+/// misafiri kaldırdı ama yerel depo **çevrimdışı** okumayı da taşıdığı için
+/// (anlık görüntü, aşağıda) kararı değiştirmeye sebep yok.
 /// Ayrıca yeni bir uç + tablo + izin + panel ekranı zinciri açardı. Yerel liste
 /// tek cihaza bağlı kalır — bilinen ve kabul edilen sınır.
 ///

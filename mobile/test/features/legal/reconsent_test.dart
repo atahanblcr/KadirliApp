@@ -77,7 +77,7 @@ void main() {
     await pumpApp(
       tester,
       adapter: adapter,
-      prefs: const {'auth.guestChoice': true},
+      signedIn: true,
       tokenStore: InMemoryTokenStore(accessToken: 'ACCESS', refreshToken: 'REFRESH'),
     );
     await tester.pumpAndSettle();

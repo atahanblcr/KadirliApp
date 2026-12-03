@@ -55,7 +55,6 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: signedIn ? const {} : const {'auth.guestChoice': true},
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : InMemoryTokenStore(),
@@ -74,22 +73,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('İlanınız hangi kategoride?'), findsOneWidget);
-  });
-
-  testWidgets('misafir "İlan ver"e basınca sert yönlendirme değil davet görür', (
-    tester,
-  ) async {
-    await openTab(tester, '/ilanlar', signedIn: false);
-
-    await tester.tap(find.text('İlan ver'));
-    await tester.pumpAndSettle();
-
-    // Kabuk kapanmaz; nazik davet açılır (11.3/11.4 kararı).
-    expect(
-      find.textContaining('İlan verebilmek için giriş yapmanız gerekiyor.'),
-      findsOneWidget,
-    );
-    expect(find.text('İlanınız hangi kategoride?'), findsNothing);
   });
 
   testWidgets('Profil → İlanlarım gerçek ekrana gider ("Yakında" değil)', (
@@ -119,23 +102,4 @@ void main() {
     expect(find.text('4'), findsOneWidget);
   });
 
-  testWidgets('anonim kullanıcıda me-scoped uçlara hiç istek gitmez', (
-    tester,
-  ) async {
-    final adapter = routedAdapter(baseRoutes());
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
-    final container = await pumpApp(
-      tester,
-      prefs: const {'auth.guestChoice': true},
-      adapter: adapter,
-    );
-    container.read(routerProvider).go('/profil');
-    await tester.pumpAndSettle();
-
-    expect(adapter.countOf('/v1/users/me/ads'), 0);
-    expect(adapter.countOf('/v1/users/me/favorites'), 0);
-  });
 }

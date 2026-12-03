@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/core/network/network.dart';
-import 'package:kadirli_app/core/preferences/app_preferences.dart';
+import 'package:kadirli_app/core/router/app_router.dart';
 
 import '../../core/network/fake_http_adapter.dart';
 import '../../helpers/pump_app.dart';
@@ -185,15 +185,55 @@ void main() {
     expect(find.text('Doğrula'), findsOneWidget); // hâlâ kod ekranındayız
   });
 
-  testWidgets('misafir olarak devam → Ana Sayfa ve tercih kalıcı', (tester) async {
-    final container = await pumpApp(tester, adapter: routedAdapter(homeStubs()));
+  // 🔴 KARAR 3 (3 Ara 2026) — misafir gezinme YOK. İki yönlü kilit: oturumsuz
+  // kullanıcı hiçbir modüle ulaşamaz (izin listesi) AMA hukuki metinler açık
+  // kalır (kayıttaki "oku" bağlantısı onlara gider — 12.17). Yalnız birinci yönü
+  // ölçen bir test, "her şeyi kapat" diyen bir router'la da yeşil kalırdı.
+  testWidgets('KARAR 3: giriş ekranında misafir seçeneği yok', (tester) async {
+    await pumpApp(tester, adapter: routedAdapter(homeStubs()));
 
-    await tester.tap(find.text('Misafir olarak devam et'));
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
+    expect(find.text('Misafir olarak devam et'), findsNothing);
+  });
+
+  for (final location in const [
+    '/',
+    '/duyurular',
+    '/kesintiler',
+    '/haberler',
+    '/eczaneler',
+    '/ilanlar',
+    '/bildirimler',
+    '/profil',
+    '/ayarlar',
+    '/sikayet-bildir',
+  ]) {
+    testWidgets('KARAR 3: oturumsuz $location → Giriş', (tester) async {
+      final container = await pumpApp(tester, adapter: routedAdapter(homeStubs()));
+
+      container.read(routerProvider).go(location);
+      await settleApp(tester);
+
+      expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
+    });
+  }
+
+  testWidgets('KARAR 3 (karşı yön): oturumsuz kullanıcı hukuki metinleri okuyabilir', (
+    tester,
+  ) async {
+    final container = await pumpApp(
+      tester,
+      adapter: routedAdapter({
+        ...homeStubs(),
+        '/v1/legal/documents': (_) async => jsonResponse(successEnvelope(const [])),
+      }),
+    );
+
+    container.read(routerProvider).go('/yasal');
     await settleApp(tester);
 
-    expect(find.textContaining('👋'), findsOneWidget);
-    expect(find.text('Modüller'), findsOneWidget);
-    expect(container.read(sharedPreferencesProvider).getBool('auth.guestChoice'), isTrue);
+    expect(find.text('Hesabınızla giriş yapın'), findsNothing);
+    expect(container.read(routerProvider).state.uri.path, '/yasal');
   });
 
   testWidgets('oturum varken açılışta doğrudan Ana Sayfa', (tester) async {
@@ -238,27 +278,6 @@ void main() {
     await settleApp(tester);
 
     expect(await store.hasSession(), isFalse);
-    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
-  });
-
-  testWidgets('misafir Profil sekmesinde daveti görür, sekme kabuğu kalır', (tester) async {
-    await pumpApp(
-      tester,
-      prefs: {'auth.guestChoice': true},
-      adapter: routedAdapter(homeStubs()),
-    );
-
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-
-    // Sert yönlendirme YOK: giriş ekranına atılmadık, davet ekranın içinde.
-    expect(find.text('Hesabınıza giriş yapın'), findsOneWidget);
-    expect(find.text('Hesabınızla giriş yapın'), findsNothing);
-    expect(find.text('Ana Sayfa'), findsOneWidget); // alt sekmeler yerinde
-
-    // Davetteki "Giriş yap" gerçek giriş akışını açar.
-    await tester.tap(find.text('Giriş yap'));
-    await tester.pumpAndSettle();
     expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
   });
 }

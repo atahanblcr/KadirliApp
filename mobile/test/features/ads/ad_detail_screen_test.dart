@@ -13,7 +13,6 @@ import '../../helpers/profile_fixtures.dart';
 
 /// İlan detayı (11.8): galeri · özellikler · iletişim sayaçları · favori.
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   Map<String, dynamic> detailBody({
     String id = 'ad-1',
@@ -52,7 +51,7 @@ void main() {
     WidgetTester tester, {
     required Map<String, Future<ResponseBody> Function(RequestOptions)> routes,
     String location = '/ilanlar/ad-1',
-    bool signedIn = false,
+    bool signedIn = true,
     // Görselli ilanlarda `AppNetworkImage`'ın shimmer skeleton'ı **sonsuz**
     // animasyon → `pumpAndSettle` hiç dönmez; o testlerde sabit sayıda kare
     // pump edilir.
@@ -77,7 +76,6 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: signedIn ? const {} : guest,
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : InMemoryTokenStore(),
@@ -285,24 +283,6 @@ void main() {
 
     expect(find.text('Ara'), findsNothing);
     expect(find.text('WhatsApp'), findsNothing);
-  });
-
-  testWidgets('detayda favori kalbi anonimken giriş daveti açar', (
-    tester,
-  ) async {
-    final adapter = await openDetail(
-      tester,
-      routes: {
-        '/v1/ads/ad-1': (_) async =>
-            jsonResponse(successEnvelope(detailBody())),
-      },
-    );
-
-    await tester.tap(find.byIcon(Icons.favorite_border_rounded));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bunun için giriş gerekiyor'), findsOneWidget);
-    expect(adapter.countOf('/v1/ads/ad-1/favorite'), 0);
   });
 
   testWidgets('favorideki ilan detayda dolu kalple açılır', (tester) async {

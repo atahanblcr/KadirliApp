@@ -29,10 +29,12 @@ public class CreateCampaignCommand : IRequest<Guid>
 public class CreateCampaignCommandHandler : IRequestHandler<CreateCampaignCommand, Guid>
 {
     private readonly IUnitOfWork _uow;
+    private readonly IPublicationNotifier _notifier;
 
-    public CreateCampaignCommandHandler(IUnitOfWork uow)
+    public CreateCampaignCommandHandler(IUnitOfWork uow, IPublicationNotifier notifier)
     {
         _uow = uow;
+        _notifier = notifier;
     }
 
     public async Task<Guid> Handle(CreateCampaignCommand request, CancellationToken cancellationToken)
@@ -55,6 +57,11 @@ public class CreateCampaignCommandHandler : IRequestHandler<CreateCampaignComman
 
         await _uow.Repository<Campaign>().AddAsync(campaign, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
+
+        // Bildirim tercihleri turu (3 Ara 2026): yayına çıkış KAYDEDİLDİKTEN sonra — tek sahip
+        // `PublicationNotifier` (görünürlük + "bir kez" kuralı orada).
+        if (request.AutoApprove)
+            await _notifier.NotifyCampaignAsync(campaign.Id, cancellationToken);
 
         return campaign.Id;
     }

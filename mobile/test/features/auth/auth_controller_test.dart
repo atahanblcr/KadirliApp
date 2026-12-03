@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/core/network/network.dart';
+import 'package:kadirli_app/core/preferences/app_preferences.dart';
 import 'package:kadirli_app/features/auth/application/auth_controller.dart';
 import 'package:kadirli_app/features/auth/application/auth_state.dart';
 import 'package:kadirli_app/features/auth/data/auth_repository.dart';
@@ -244,15 +245,20 @@ void main() {
       expect(container.read(authNoticeProvider), contains('süresi doldu'));
     });
 
-    test('misafir seçimi kalıcıdır (açılışta bir daha giriş sorulmaz)', () async {
-      final container = await testContainer(adapter: routedAdapter({}));
-      final controller = container.read(authControllerProvider.notifier);
+    test('KARAR 3: eski kurulumdan kalan misafir anahtarı açılışta silinir', () async {
+      final container = await testContainer(
+        adapter: routedAdapter({}),
+        prefs: const {AuthController.legacyGuestPrefsKey: true},
+      );
 
-      expect(controller.hasChosenGuest, isFalse);
-      await controller.continueAsGuest();
+      await container.read(authControllerProvider.notifier).bootstrap();
+      await Future<void>.delayed(Duration.zero);
 
-      expect(controller.hasChosenGuest, isTrue);
       expect(container.read(authControllerProvider), isA<AuthAnonymous>());
+      expect(
+        container.read(sharedPreferencesProvider).containsKey(AuthController.legacyGuestPrefsKey),
+        isFalse,
+      );
     });
   });
 }

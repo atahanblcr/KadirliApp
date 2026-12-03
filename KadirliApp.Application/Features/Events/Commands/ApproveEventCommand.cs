@@ -19,10 +19,12 @@ public record ApproveEventCommand(Guid Id, Guid AdminId) : IRequest<bool>, IAudi
 public class ApproveEventCommandHandler : IRequestHandler<ApproveEventCommand, bool>
 {
     private readonly IUnitOfWork _uow;
+    private readonly IPublicationNotifier _notifier;
 
-    public ApproveEventCommandHandler(IUnitOfWork uow)
+    public ApproveEventCommandHandler(IUnitOfWork uow, IPublicationNotifier notifier)
     {
         _uow = uow;
+        _notifier = notifier;
     }
 
     public async Task<bool> Handle(ApproveEventCommand request, CancellationToken cancellationToken)
@@ -36,6 +38,10 @@ public class ApproveEventCommandHandler : IRequestHandler<ApproveEventCommand, b
 
         repo.Update(ev);
         await _uow.SaveChangesAsync(cancellationToken);
+
+        // Bildirim tercihleri turu (3 Ara 2026): yayına çıkış KAYDEDİLDİKTEN sonra — tek sahip
+        // `PublicationNotifier` (görünürlük + "bir kez" kuralı orada).
+        await _notifier.NotifyEventAsync(ev.Id, cancellationToken);
 
         return true;
     }

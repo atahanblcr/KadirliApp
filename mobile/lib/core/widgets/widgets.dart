@@ -15,4 +15,5 @@ export 'month_calendar.dart';
 export 'rich_html_body.dart';
 export 'skeleton.dart';
 export 'state_views.dart';
+export 'unofficial_notice.dart';
 export 'user_avatar.dart';

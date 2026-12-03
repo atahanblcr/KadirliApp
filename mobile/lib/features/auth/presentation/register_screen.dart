@@ -204,7 +204,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           Text(
             // Y19: iki giriş kapısı — ekran hangisinden gelindiğini söyler,
             // Google'dan gelen kullanıcıya "numaranız" demez.
-            isSocial ? 'Google hesabınız doğrulandı 🎉' : 'Numaranız doğrulandı 🎉',
+            // 3 Ara 2026: üçüncü kapı e-posta + kod.
+            (registering?.isEmail ?? false)
+                ? 'E-posta adresiniz doğrulandı 🎉'
+                : isSocial
+                ? 'Google hesabınız doğrulandı 🎉'
+                : 'Numaranız doğrulandı 🎉',
             style: theme.textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),

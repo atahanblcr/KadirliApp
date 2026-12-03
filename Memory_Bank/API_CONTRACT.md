@@ -193,6 +193,37 @@ o zaman **hiç yoktur**. Telefon jetonu (`tempToken`) yalnız telefon girişi a�
   Google/Apple hesabıyla yeniden kayıt açılabilir.
 - FCM: giriş sonrası `POST /v1/notifications/fcm-token { token }` ile cihaz token'ı kaydedilmeli (push için).
 
+### 4c. E-posta + kod ile giriş (3 Aralık 2026)
+
+Google hesabı kullanmak istemeyen vatandaş için **ikinci kapı**. Akış telefon OTP'sinin şekli,
+sonucu Google girişinin şekli:
+
+```
+POST /v1/auth/email/request  { "email": "ali@ornek.com" }
+  → 200 { message, expiresIn: 300, retryAfter: 60 }        (dev'de + "otp": "123456")
+POST /v1/auth/email/verify   { "email": "ali@ornek.com", "code": "482913" }
+  → 200 yeni kullanıcı:  { isNewUser: true,  socialToken, prefill: { provider: "email", email, displayName: null } }
+  → 200 kayıtlı:         { isNewUser: false, accessToken, refreshToken, expiresIn }
+```
+Yeni kullanıcıda kayıt **§4b ile aynı**: `POST /v1/auth/register { socialToken, username, primaryNeighborhoodId, age?, consents? }`.
+
+**Kurallar:**
+- Adres sunucuda **kırpılıp küçük harfe** çevrilir (`Ali@Gmail.com` = `ali@gmail.com` → **tek** hesap).
+  Gmail nokta/artı takma adları **birleştirilmez**.
+- Kayıtlı ve kayıtsız adres `request`'te **aynı** yanıtı alır (hesap avcılığına kapalı).
+- Kod 6 hane, 5 dk geçerli; adres başına saatlik tavan + 3 hatalı denemede **5 dk blok** (`429`).
+  Yanlış/süresi dolmuş kod `401`, geçersiz adres `400 VALIDATION_ERROR`.
+- Bayrak `Auth:Email:Enabled` kapalıyken iki uç da `400 EMAIL_LOGIN_DISABLED`. Mobilde düğme
+  `--dart-define=EMAIL_LOGIN=true` (prod varsayılanı kapalı) ile çizilir — ikisi **birlikte** açılır.
+- E-posta kimliği bir Google hesabına **otomatik bağlanmaz** (aynı adres olsa bile ayrı kimlik).
+- Yasaklı / pasif / silinmiş hesap Google'la **aynı** cevapları alır (`403`).
+
+### 4d. Misafir gezinme YOK (KARAR 3 — 3 Aralık 2026, istemci kararı)
+
+Uygulama oturumsuz kullanıcıya **yalnız** giriş akışını ve hukuki metinleri (`/v1/legal/*`) açar.
+⚠️ **Sunucu tarafında kontrat DEĞİŞMEDİ:** public uçlar anonim kalır (eski/test sürümleri ve
+`/gizlilik` sayfası onlara dayanır). Sebep: misafir push alamıyordu (alıcılar kullanıcı tablosundan).
+
 ---
 
 ## 5. Sayfalama
@@ -261,6 +292,7 @@ Mobil **native istemci CORS kullanmaz** (bu bölüm yalnız Flutter WEB / taray�
 ### Auth
 - `POST /v1/auth/login`, `/verify-otp`, `/register`, `/refresh` — anonim
 - `POST /v1/auth/social` — anonim *(Faz 12.7; oturum açmak için oturum istenemez)*
+- `POST /v1/auth/email/request`, `POST /v1/auth/email/verify` — anonim *(3 Ara 2026, §4c; bayraklı)*
 - `POST /v1/auth/logout` `[A]`
 
 ### Kullanıcı (me)
@@ -286,9 +318,12 @@ Mobil **native istemci CORS kullanmaz** (bu bölüm yalnız Flutter WEB / taray�
   döndüğü için boş sayfaya düşüyordu (canlı kanıtlı: silinen duyurunun 9 bildirimi ayakta kalmıştı).
   ⚠️ **`unreadCount` AYNI süzgeçten geçer** — rozet ile liste asla ayrışmaz.
   📌 Mobil tarafta yapılacak bir şey yok: liste kısalır, deep-link zaten çalışan hedeflere gider.
-  📌 Bugün bildirim üreten tek modül **duyurular**; başka bir modül bildirim üretmeye başlarsa
-  (vefat/etkinlik/kampanya) o modülün de süzgece dalı yazılmalı — yoksa o türden bildirimler
-  süzgeçten **muaf** kalır (silinmez, ama ölü bağlantı olabilir).
+  📌 **3 Ara 2026:** vefat · etkinlik · kampanya da bildirim üretiyor (yayına çıktığında, kayıt başına
+  **bir kez**, `relatedType` = `death` · `event` · `campaign` — mobilin deep-link eşlemesinde 11.13'ten beri
+  vardı) ve üçünün de süzgeç dalı yazıldı: kampanya **süresi bitince**, vefat/etkinlik **yayından kalkınca**
+  bildirim listeden düşer. Tercih eksenleri: `deaths` · `events` · `campaigns`
+  (`PATCH /v1/users/me/notifications`). ⚠️ `pharmacy` ve `ads` alanları DTO'da **durur** ama arkalarında
+  gönderim **yok** — mobil onları çizmiyor.
 
 ### Duyurular / Kesintiler
 - `GET /v1/announcements` (sayfalı, `?typeId=`, **`?sort=created_desc|created_asc|title_asc|title_desc`** — 11.18, varsayılan `created_desc`, bilinmeyen değer varsayılana düşer), `GET /v1/announcements/types`, `GET /v1/announcements/{id}` (⚠️ 200+success:false quirk)

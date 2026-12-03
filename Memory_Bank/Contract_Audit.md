@@ -4,10 +4,10 @@
 > *kilidinin cinsine* göre etiketler. Soru "testi var mı?" değil (hepsinin var),
 > **"kilidi sahte mi?"**
 >
-> 📌 **Bugün 96 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
+> 📌 **Bugün 99 madde.** Denetim 67 madde üzerinde koşuldu (aşağıdaki tablo); **68–70**
 > denetimden sonra Faz 12.7'de, **71–74** Faz 12.16'da, **75–77** Faz 12.17'de,
 > **78–80** Faz 12.19'da, **81** Faz 12.20a'da, **82** Faz 12.21b'de, **83–84** Faz 12.22'de
-> **85–86** Faz 12.23'te, **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) **91–93** 3 Ara 2026'da (Play Gün 3 + Y19) ve **94–96** aynı gün (Play Gün 4 — yedek · 12.24b · Y8) eklendi — hepsinin kaydı bu dosyanın
+> **85–86** Faz 12.23'te, **87–90** 1 Ara 2026'da (12.24a + Play 🚀 0 / Y2·Y10·Y11) **91–93** 3 Ara 2026'da (Play Gün 3 + Y19) **94–96** aynı gün (Play Gün 4 — yedek · 12.24b · Y8) ve **97–99** aynı gün üçüncü oturumda (yayın bildirimi · e-posta girişi · misafirsiz router) eklendi — hepsinin kaydı bu dosyanın
 > sonundaki bölümlerde.
 >
 > **Bu dosya kalıcıdır.** Sonraki oturumlar baştan tasnif etmez, buradan devam eder.
@@ -546,6 +546,9 @@ Bozma turu: 91 **2/2**, 92 **8/8**, 93 **7/7**, DataProtection **3/3** kırmız�
 | 94 | Yedek ancak **geri yüklenebildiği ölçüldükten sonra** yedektir; yarım dosya yedek adı taşımaz; rotasyon yeni doğrulandıktan sonra; başarısızlık unhealthy; geri yükleme onaylı, açık bağlantıda ret, eskiyi saklar; imaj = postgres servisininki | **Davranış — betiğin kendisi gerçek `postgres:15`'te** + yapılandırma taraması | `Integration/Deploy/BackupScriptTests.cs` · `Unit/Deploy/ProductionStackTests.cs` + 3 Ara canlı tatbikat (61 tablo aynı, karşı yönü ölçüldü) | 🟢 |
 | 95 | Süzgeçli asıla zorunlu gezinen **her** ilişkinin yazılı kararı var (kapsam **EF modelinden**, 19 ilişki — EF'in kendi uyarısı 15'ini söylüyor); rıza defteri silinmiş hesabın satırını gösterir | **Yapısal — modelden türer, iki yönlü** + **davranış (iki yönlü)** | `Unit/Infrastructure/QueryFilterRelationshipTests.cs` · `Integration/Legal/LegalConsentTests.cs` | 🟢🟢 |
 | 96 | `/gizlilik` + `/hesap-silme` API'de, anonim, betiksiz CSP; yayın yoksa 404; destek adresi Production'da zorunlu; gizlilik adresi mobil ↔ şablon ↔ Caddy ↔ rotalar **aynı** | **Davranış** + **çapraz dosya taraması** (rotalar yansımayla) | `Integration/Legal/PublicPagesTests.cs` · `Unit/Deploy/ProductionStackTests.cs` · `Unit/Api/ProductionReadinessGuardTests.cs` | 🟢 |
+| 97 | Vefat · etkinlik · kampanya yayına çıkınca **kendi ekseninde** ve kayıt başına **bir kez** bildirim; doğrudan yayınlı oluşturma da tetikler; görünmeyen içerik bildirilmez; kural **kısmi unique indekste** ve filtresi kod kümesiyle aynı | **Davranış (MediatR üzerinden)** + **şema** (`pg_indexes`, iki yönlü: yayın kaynağında ikinci satır reddedilir, duyuruda meşru) | `Integration/Panel/PublicationNotificationTests.cs` | 🟢 |
+| 98 | E-posta + kod: biçimlendirme tek sahipte, oturum/kayıt Google'la **aynı** tek yoldan (`IdentitySignIn`), kod çekirdeği telefonla ortak, bayrak kapalıyken fail-closed, Production'da Dev posta / DevMode **açılışı durdurur** | **Davranış** + **saf** + **guard iki yönlü** + **istemci iki yönlü** (bayrak) | `Integration/Auth/EmailLoginTests.cs` · `Unit/Application/Auth/EmailAddressesTests.cs` · `Unit/Api/ProductionReadinessGuardTests.cs` · `mobile/test/features/auth/email_login_test.dart` | 🟢 |
+| 99 | Misafir yok: oturumsuz kullanıcı yalnız giriş akışını + hukuki metinleri görür (**izin listesi**); giriş ekranı Y9 ibaresini ve yasal bağlantıyı taşır | **İstemci davranışı, iki yönlü** (10 adres → Giriş **ve** `/yasal` açık) | `mobile/test/features/auth/login_flow_widget_test.dart` · `mobile/test/features/settings/settings_screen_widget_test.dart` | 🟢 |
 
 🐛 **94 yazılırken iki kez aynı sınıfa düşüldü — biri üründe, biri testte.** Betik koşuyu `if run_once` ile çağırıyordu
 (bash orada `set -e`'yi kapatır → bozuk yedek "başarılı"); testin kurulum betiği `set -e`'siz yazılmıştı (düşen `psql`,
@@ -558,9 +561,16 @@ yalnız ilk gezintiyi raporladığı için dört ilişki hiç görünmüyordu. K
 Bozma turu: 94 **5/5** (biri ikinci denemede: rotasyon bozması `pipefail` yüzünden **her** koşuyu düşürüyordu, yani
 yanlış sebepten kırmızıydı), 95 **4/4** (eski test ikisinde de yeşil kaldı), 96 **3/3** (CSP · guard · mobil adres).
 
+**97–99 (3 Ara 2026, üçüncü oturum).** Bozma turu: 97 **4/4** — 🔬 ve bir beşinci ölçüm: kod ön-denetimi
+(`alreadySent`) silindiğinde testler **yeşil kaldı** ve bu doğru sonuçtu: "bir kez" kuralını o durumda indeks + yakalama
+tutuyor. Yakalama da silinince `ApprovingTwice_SendsOnlyOnce` kırmızıya döndü → kuralın **asıl** sahibi indeks
+(denetim dersi: *iki bağımsız sebep koruyorsa testin hangisini tuttuğunu ölç*). 98 **3/3** (mobil: bayrak kapısı ·
+izin listesi · sağlayıcının kayıt ekranına taşınması). 99 **2/2** (Ana Sayfa'yı misafire açan eski davranış → 10 adres
+kırmızı · hukuki metinleri listeden çıkarmak → karşı yön kırmızı).
+
 ---
 
-📌 **Risk dağılımı bugün: 🟢🟢 8 · 🟢 83 · 🟠 5 · 🔴 0** (96 madde).
+📌 **Risk dağılımı bugün: 🟢🟢 8 · 🟢 86 · 🟠 5 · 🔴 0** (99 madde).
 ⚠️ Beş 🟠'nın hiçbiri eksiklik değil, **bilinçli ve belgelenmiş sınırlar**: madde 80
 (yanlış iddiayı yakalayamaz), madde 85–86, **90** ve **92** (istemci tarafı koşucu ya da yapılandırmanın
 *yazısını* denetler, Android'in/Gradle'ın/Docker'ın davranışını değil).

@@ -66,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
                       AppSpacing.wGapMd,
                       Expanded(
                         child: Text(
-                          'Misafir olarak geziyorsunuz',
+                          'Oturum açık değil',
                           style: theme.textTheme.titleSmall,
                         ),
                       ),
@@ -74,8 +74,10 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   AppSpacing.gapSm,
                   Text(
-                    'İlan vermek, favorilere eklemek ve bildirim almak için '
-                    'giriş yapın.',
+                    // KARAR 3: misafir modu yok — router oturumsuz kullanıcıyı
+                    // buraya getirmez; bu kart yalnız oturumun düştüğü kısa
+                    // geçişte görünebilir.
+                    'Devam etmek için giriş yapın.',
                     style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
                   ),
                   AppSpacing.gapLg,
@@ -207,15 +209,8 @@ class SettingsScreen extends ConsumerWidget {
 class _AboutCard extends ConsumerWidget {
   const _AboutCard();
 
-  /// Play 🚀 0 / Y9 — *Misleading Claims*: uygulama kamu bilgisi iletiyor ve adı
-  /// "Kadirli"; kurumla bağı olmayan bir uygulama bağlılık **ima etmemeli** ve
-  /// kaynaklarını şeffaf söylemeli. Aynı cümle mağaza açıklamasının **başına** da
-  /// yazılır (`Progress.md` → 🚀 0d). ⚠️ Metni değiştirirken mağaza açıklamasını
-  /// da güncelleyin — ikisi aynı şeyi söylemeli.
-  static const unofficialNotice =
-      'Bu uygulama resmî bir belediye ya da kamu kurumu uygulaması değildir. '
-      'Duyuru, kesinti ve nöbetçi eczane gibi bilgiler ilgili kurumların kamuya '
-      'açık duyurularından derlenir; kesin bilgi için ilgili kuruma başvurun.';
+  /// Y9 ibaresi — tek kaynak `kUnofficialNotice` (KARAR 3 ile Giriş ekranında da çizilir).
+  static const unofficialNotice = kUnofficialNotice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

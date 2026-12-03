@@ -11,7 +11,6 @@ import '../../helpers/pump_app.dart';
 
 /// Şikayet / İstek: liste (durum takibi) + gönderme formu (11.12).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   Map<String, dynamic> complaint({
     String id = 'c1',
@@ -84,7 +83,6 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: signedIn ? const {} : guest,
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : null,
@@ -155,17 +153,6 @@ void main() {
     expect(find.byType(ComplaintCard), findsNothing);
     // Gönderme yolu boş durumda da açık kalmalı.
     expect(find.text('Bildirim gönder'), findsOneWidget);
-  });
-
-  testWidgets('misafir Giriş daveti görür ama "Bildirim gönder" yine açıktır', (
-    tester,
-  ) async {
-    final adapter = await openComplaints(tester, signedIn: false);
-
-    expect(find.text('Bildirimlerinizi takip edin'), findsOneWidget);
-    expect(find.text('Bildirim gönder'), findsOneWidget);
-    // Anonimde korumalı uca hiç istek gitmez (11.4/11.10 kararı).
-    expect(adapter.lastOf('/v1/complaints/my'), isNull);
   });
 
   testWidgets('liste alınamazsa hata ekranı çıkar', (tester) async {
@@ -247,44 +234,6 @@ void main() {
     expect(find.text('Bildiriminiz alındı'), findsOneWidget);
     expect(
       find.textContaining('"Bildirimlerim" listesinden takip'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('misafir formda uyarı görür ve başarı metni takip vaat etmez', (
-    tester,
-  ) async {
-    await openComplaints(
-      tester,
-      signedIn: false,
-      location: '/sikayet-bildir',
-      routes: {
-        '/v1/complaints': (_) async =>
-            jsonResponse(successEnvelope('new-complaint-id')),
-      },
-    );
-
-    expect(
-      find.text('Giriş yapmadan da gönderebilirsiniz'),
-      findsOneWidget,
-    );
-
-    await tester.enterText(find.byType(TextField).at(0), 'Çöp toplanmıyor');
-    await tester.enterText(
-      find.byType(TextField).at(1),
-      'Üç gündür çöpler alınmıyor, koku çok rahatsız edici.',
-    );
-    // Misafirde formun başına uyarı şeridi + "Giriş yap" ekleniyor → gönder
-    // butonu ekran dışında kalıyor ve `ListView` tembel olduğu için hiç
-    // kurulmuyor (11.9 tuzağı).
-    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bildirimi gönder'));
-    await tester.pumpAndSettle();
-
-    // Anonim kayıtta user_id NULL kalır → "takip edebilirsiniz" demek yalan olurdu.
-    expect(
-      find.textContaining('"Bildirimlerim" listesinde görünmeyecek'),
       findsOneWidget,
     );
   });

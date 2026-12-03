@@ -13,7 +13,6 @@ import '../../helpers/pump_app.dart';
 
 /// Etkinlikler: liste + takvim + detay (11.10).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   const categories = [
     {'id': 'cat-konser', 'name': 'Konser', 'slug': 'konser'},
@@ -99,7 +98,7 @@ void main() {
       '/v1/events/calendar': (_) async => jsonResponse(successEnvelope(const [])),
       ...routes,
     });
-    final container = await pumpApp(tester, prefs: guest, adapter: adapter);
+    final container = await pumpApp(tester, signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     return adapter;

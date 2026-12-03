@@ -1,3 +1,4 @@
+using KadirliApp.Domain.Enums;
 using System;
 using System.Linq;
 using System.Threading;
@@ -45,17 +46,33 @@ public class GetMyNotificationsQueryHandler : IRequestHandler<GetMyNotifications
         // ⚠️ Süzgeç unreadCount'a da uygulanmalı: baseQuery'den TÜREDİĞİ için otomatik uygulanır.
         //    Ayrılırsa rozet "3 okunmamış" derken liste 1 satır gösterir (sessiz tutarsızlık).
         //
-        // 📌 Bugün bildirim üreten TEK modül duyurular (AnnouncementNotificationGenerator).
-        //    Vefat/etkinlik/kampanya bildirimi eklendiği gün buraya o modülün de dalı yazılmalı;
-        //    RelatedType'ı bilinmeyen bildirim (else dalı) elenmez — bilerek: yeni bir modül
+        // 📌 3 Ara 2026: vefat · etkinlik · kampanya da bildirim üretiyor (PublicationNotifier) ve
+        //    burada yazılması gereken dalları — bu yorumun eski hâlinin istediği gibi — yazıldı.
+        //    Her dal o modülün PUBLIC DETAY ucunun görünürlük tanımıyla aynı (yoksa bildirime
+        //    dokunan vatandaş "bulunamadı"ya düşer). Silinmiş kayıt soft-delete süzgeciyle düşer.
+        //    RelatedType'ı bilinmeyen bildirim (son dal) elenmez — bilerek: yeni bir modül
         //    eklendiğinde bildirimleri "sessizce kaybolmaz", yalnız bu süzgeçten muaf kalır.
         var liveAnnouncements = _uow.Repository<Announcement>().Query()
             .Where(a => a.Status == "active" && (a.VisibleUntil == null || a.VisibleUntil > now));
+        var liveDeaths = _uow.Repository<DeathNotice>().Query()
+            .Where(d => d.Status == DeathStatuses.Approved);
+        var liveEvents = _uow.Repository<Event>().Query()
+            .Where(e => e.Status == EventStatuses.Approved);
+        // GetCampaignByIdQuery: approved && StartDate <= now && EndDate >= now
+        var liveCampaigns = _uow.Repository<Campaign>().Query()
+            .Where(c => c.Status == CampaignStatuses.Approved && c.StartDate <= now && c.EndDate >= now);
 
         var baseQuery = _uow.Repository<Notification>().Query()
             .Where(x => x.UserId == request.UserId)
-            .Where(x => x.RelatedType != AnnouncementNotificationGenerator.RelatedTypeAnnouncement
-                        || (x.RelatedId != null && liveAnnouncements.Any(a => a.Id == x.RelatedId)));
+            .Where(x => x.RelatedType == AnnouncementNotificationGenerator.RelatedTypeAnnouncement
+                    ? x.RelatedId != null && liveAnnouncements.Any(a => a.Id == x.RelatedId)
+                : x.RelatedType == PublicationNotifier.RelatedTypeDeath
+                    ? x.RelatedId != null && liveDeaths.Any(d => d.Id == x.RelatedId)
+                : x.RelatedType == PublicationNotifier.RelatedTypeEvent
+                    ? x.RelatedId != null && liveEvents.Any(e => e.Id == x.RelatedId)
+                : x.RelatedType == PublicationNotifier.RelatedTypeCampaign
+                    ? x.RelatedId != null && liveCampaigns.Any(c => c.Id == x.RelatedId)
+                : true);
 
         var unreadCount = await baseQuery.CountAsync(x => !x.IsRead, cancellationToken);
 

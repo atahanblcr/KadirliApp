@@ -5,9 +5,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 /// Tercih deposunun (`shared_preferences`) **tek sahibi** — Faz 12.23.
 ///
-/// Depoda bugün yedi anahtar var ve hepsi *küçük yerel durum*: tema
-/// (`settings.themeMode`), okuma boyutu (`news.textScale`), misafir tercihi
-/// (`auth.guestChoice`), profil önbelleği (`auth.cachedUser`), ilan taslağı
+/// Depoda bugün altı anahtar var ve hepsi *küçük yerel durum*: tema
+/// (`settings.themeMode`), okuma boyutu (`news.textScale`), profil önbelleği (`auth.cachedUser`), ilan taslağı
 /// (`ads.draft`), son aranan taksiciler (`taxis.recentCalls`), kaydedilen
 /// haberler (`news.saved`). **Oturum jetonları burada DEĞİL** —
 /// `flutter_secure_storage` (bkz. `core/network/token_store.dart`).
@@ -21,10 +20,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 /// → `NoopPushMessaging`: *"uygulama hiçbir durumda push yüzünden açılamaz hâle
 /// gelmez"*); burası onun tercih deposundaki aynası.
 ///
-/// 🔑 **Bellek içine düşmek neden GÜVENLİ — yedi anahtarın yokluğu tek tek
-/// sayıldı:** tema ve okuma boyutu varsayılana döner, `auth.guestChoice`
-/// okunamayınca kullanıcı Giriş ekranını görür (misafire *sessizce* düşmez),
-/// `auth.cachedUser` boş kalır ama **oturum düşmez** — jetonlar ayrı depoda ve
+/// 🔑 **Bellek içine düşmek neden GÜVENLİ — anahtarların yokluğu tek tek
+/// sayıldı (KARAR 3 ile misafir tercihi kalktı → altı):** tema ve okuma boyutu
+/// varsayılana döner, `auth.cachedUser` boş kalır ama **oturum düşmez** — jetonlar ayrı depoda ve
 /// `AuthController.bootstrap` yine `hasSession()`'a bakar; taslak, son
 /// taksiciler ve kaydedilenler boş görünür. Hiçbiri bir şeyi *yanlış* yapmaz,
 /// yalnız *unutur*. Buna karşılık açılmayan bir uygulamanın kullanıcıya

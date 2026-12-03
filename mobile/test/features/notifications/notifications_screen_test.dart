@@ -276,30 +276,6 @@ void main() {
     );
   });
 
-  testWidgets('misafir kullanıcı giriş daveti görür, uca istek gitmez', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
-    final adapter = routedAdapter(homeStubs());
-    final container = await pumpApp(
-      tester,
-      prefs: {'auth.guestChoice': true},
-      adapter: adapter,
-    );
-    container.read(routerProvider).go('/bildirimler');
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bildirimleriniz burada olacak'), findsOneWidget);
-    expect(
-      adapter.requests.any((r) => r.path == '/v1/notifications'),
-      isFalse,
-      reason: 'anonimde `[A]` uca boşuna 401 üretmenin anlamı yok',
-    );
-  });
-
   group('gün gruplaması (saf mantık)', () {
     final now = DateTime.utc(2026, 8, 2, 12);
 

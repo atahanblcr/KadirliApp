@@ -10,7 +10,6 @@ import '../../helpers/pump_app.dart';
 
 /// Nöbetçi Eczane ekranı + eczane detayı (11.7).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   Map<String, dynamic> onDuty({String name = 'Şifa Eczanesi'}) => {
     'scheduleId': 'aaaa0000-0000-0000-0000-000000000001',
@@ -76,7 +75,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final adapter = routedAdapter({...homeStubs(), ...routes});
-    final container = await pumpApp(tester, prefs: guest, adapter: adapter);
+    final container = await pumpApp(tester, signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     // İç içe rota: `/eczaneler/:id`'ye gitmek ALT ekranı (liste) da kurar →

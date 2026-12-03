@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using KadirliApp.Application.Common.Exceptions;
+using KadirliApp.Application.Features.Auth.Commands.EmailLogin;
 using KadirliApp.Application.Features.Auth.Commands.Login;
 using KadirliApp.Application.Features.Auth.Commands.Logout;
 using KadirliApp.Application.Features.Auth.Commands.RefreshToken;
@@ -94,6 +95,40 @@ public class AuthController : ControllerBase
     /// bunları söyleyebilseydi, "kim nereden onayladı" sütunu kanıt değil <b>istemcinin
     /// iddiası</b> olurdu — üstelik rıza defteri tam da o soruyu cevaplamak için var.
     /// </remarks>
+    /// <summary>
+    /// E-posta + kod ile giriş, adım 1 (3 Ara 2026). Kayıtlı ve kayıtsız adres AYNI yanıtı alır.
+    /// <c>Auth:Email:Enabled=false</c> iken <c>EMAIL_LOGIN_DISABLED</c>.
+    /// </summary>
+    [HttpPost("email/request")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> RequestEmailCode([FromBody] RequestEmailCodeCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(result.DevOtp is null
+            ? new { Message = "Kod gönderildi", ExpiresIn = result.ExpiresInSeconds, RetryAfter = result.RetryAfterSeconds }
+            : (object)new { Message = "Kod gönderildi", ExpiresIn = result.ExpiresInSeconds, RetryAfter = result.RetryAfterSeconds, Otp = result.DevOtp });
+    }
+
+    /// <summary>
+    /// Adım 2 — yanıt <c>POST auth/social</c> ile birebir aynı şekilde: yeni kullanıcıda
+    /// <c>socialToken</c> (kayıt <c>register</c>'dan tamamlanır), mevcutta jeton çifti.
+    /// </summary>
+    [HttpPost("email/verify")]
+    [EnableRateLimiting("auth-signup")]
+    public async Task<IActionResult> VerifyEmailCode([FromBody] VerifyEmailCodeCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(result.IsNewUser
+            ? new { IsNewUser = true, SocialToken = result.SocialToken, Prefill = result.Prefill }
+            : (object)new
+            {
+                IsNewUser = false,
+                AccessToken = result.AccessToken,
+                RefreshToken = result.RefreshToken,
+                ExpiresIn = result.ExpiresIn
+            });
+    }
+
     [HttpPost("register")]
     [EnableRateLimiting("auth-signup")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command)

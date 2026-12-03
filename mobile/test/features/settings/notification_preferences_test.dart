@@ -22,8 +22,8 @@ void main() {
           'deaths': true,
           'pharmacy': true,
           'events': true,
-          'ads': true,
-          'campaigns': false,
+          'ads': false,
+          'campaigns': true,
         }),
       ),
     });
@@ -33,14 +33,14 @@ void main() {
     );
     await signIn(container);
 
-    expect(container.read(currentUserProvider)!.notificationPreferences.ads, isFalse);
+    expect(container.read(currentUserProvider)!.notificationPreferences.campaigns, isFalse);
 
     await container
         .read(notificationPreferencesProvider.notifier)
-        .toggle(NotificationTopic.ads, true);
+        .toggle(NotificationTopic.campaigns, true);
 
-    expect(container.read(currentUserProvider)!.notificationPreferences.ads, isTrue);
-    expect(adapter.lastOf('/v1/users/me/notifications')!.data, {'ads': true});
+    expect(container.read(currentUserProvider)!.notificationPreferences.campaigns, isTrue);
+    expect(adapter.lastOf('/v1/users/me/notifications')!.data, {'campaigns': true});
     expect(container.read(notificationPreferencesProvider).pending, isEmpty);
     expect(container.read(notificationPreferencesProvider).error, isNull);
   });
@@ -81,8 +81,8 @@ void main() {
           'deaths': false, // başka cihazda kapatılmış
           'pharmacy': true,
           'events': true,
-          'ads': true,
-          'campaigns': false,
+          'ads': false,
+          'campaigns': true,
         }),
       ),
     });
@@ -94,10 +94,10 @@ void main() {
 
     await container
         .read(notificationPreferencesProvider.notifier)
-        .toggle(NotificationTopic.ads, true);
+        .toggle(NotificationTopic.campaigns, true);
 
     final prefs = container.read(currentUserProvider)!.notificationPreferences;
-    expect(prefs.ads, isTrue);
+    expect(prefs.campaigns, isTrue);
     expect(prefs.deaths, isFalse);
   });
 
@@ -112,4 +112,5 @@ void main() {
 
     expect(adapter.requests, isEmpty);
   });
+
 }

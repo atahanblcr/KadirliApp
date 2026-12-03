@@ -16,15 +16,6 @@ void main() {
     'primaryNeighborhoodName': 'Savrun',
   };
 
-  testWidgets('misafirken bildirim ucuna hiç istek gitmez', (tester) async {
-    final adapter = routedAdapter(homeStubs(unreadCount: 5));
-    await pumpApp(tester, prefs: {'auth.guestChoice': true}, adapter: adapter);
-
-    // Uç `[A]` — anonim kullanıcı için istek atmak boşuna 401 üretirdi.
-    expect(adapter.countOf('/v1/notifications'), 0);
-    expect(find.byType(Badge), findsNothing);
-  });
-
   testWidgets('oturum açıkken okunmamış sayısı rozette görünür', (tester) async {
     final adapter = routedAdapter({
       ...homeStubs(unreadCount: 3),
@@ -51,21 +42,6 @@ void main() {
     );
 
     expect(find.text('99+'), findsOneWidget);
-  });
-
-  testWidgets('misafir Bildirimler sekmesinde davet görür', (tester) async {
-    await pumpApp(
-      tester,
-      prefs: {'auth.guestChoice': true},
-      adapter: routedAdapter(homeStubs()),
-    );
-
-    await tester.tap(
-      find.descendant(of: find.byType(NavigationBar), matching: find.text('Bildirim')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bildirimleriniz burada olacak'), findsOneWidget);
   });
 
   // ⚠️ 11.13'te bu iddia bilinçli olarak değişti: ekran artık "N okunmamış

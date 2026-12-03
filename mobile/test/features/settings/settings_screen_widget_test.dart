@@ -34,7 +34,6 @@ void main() {
 
     await pumpApp(
       tester,
-      prefs: signedIn ? const {} : const {'auth.guestChoice': true},
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : InMemoryTokenStore(),
@@ -78,17 +77,6 @@ void main() {
     });
   });
 
-  testWidgets('misafir bildirim bölümünü ve hesap işlemlerini görmez', (
-    tester,
-  ) async {
-    await openSettings(tester, signedIn: false);
-
-    expect(find.text('Misafir olarak geziyorsunuz'), findsOneWidget);
-    expect(find.byType(SwitchListTile), findsNothing);
-    expect(find.text('Hesabı sil'), findsNothing);
-    expect(find.text('Çıkış yap'), findsNothing);
-  });
-
   testWidgets('hesap işlemleri bölümünde çıkış ve hesap silme var', (tester) async {
     await openSettings(tester);
 
@@ -101,7 +89,7 @@ void main() {
     expect(find.textContaining('Sürüm'), findsOneWidget);
   });
 
-  testWidgets('yasal metinler bağlantısı MİSAFİRE DE görünür', (tester) async {
+  testWidgets('yasal metinler bağlantısı OTURUMSUZ da açılır (Giriş ekranı)', (tester) async {
     // Mağaza zorunluluğu (Faz 11.16): politikaya uygulamanın içinden
     // erişilebilmeli. ⚠️ Bilinçli olarak **misafir** oturumla test ediliyor:
     // bağlantı yanlışlıkla "Hesap işlemleri" gibi oturum gerektiren bir bloğa
@@ -111,20 +99,32 @@ void main() {
     // 🔑 12.17: hedef artık uygulama **içi** ekran (`/yasal`). Etiket
     // değiştiği için bu testin kırılması **doğruydu** — kilit bağlantının
     // varlığını değil, *misafirin ona ulaşabildiğini* tutuyor.
-    await openSettings(tester, signedIn: false);
+    // 🔴 KARAR 3: oturumsuz kullanıcı Ayarlar'a ulaşamaz → kilit Giriş
+    // ekranına taşındı (oturum açmamış birinin görebildiği tek ekran) ve
+    // bağlantının gerçekten AÇILDIĞI da ölçülür (`/yasal` izin listesinde).
+    await pumpApp(
+      tester,
+      adapter: routedAdapter({
+        ...homeStubs(),
+        '/v1/legal/documents': (_) async => jsonResponse(successEnvelope(const [])),
+      }),
+    );
 
     await tester.scrollUntilVisible(find.text('Yasal metinler'), 200);
+    await tester.tap(find.text('Yasal metinler'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Yasal metinler'), findsOneWidget);
+    expect(find.text('Hesabınızla giriş yapın'), findsNothing);
   });
 
-  testWidgets('Y9: "resmî değildir" ibaresi MİSAFİRE DE görünür', (tester) async {
+  testWidgets('Y9: "resmî değildir" ibaresi OTURUMSUZ da görünür (Giriş ekranı)', (tester) async {
     // Play *Misleading Claims*: kamu bilgisi ileten ve adı "Kadirli" olan bir
     // uygulama kurumla bağı olmadığını söylemeli. Misafirle test ediliyor —
     // ibare oturum gerektiren bir bloğa taşınırsa mağaza incelemecisi
     // (giriş yapmadan gezen) onu hiç göremez.
-    await openSettings(tester, signedIn: false);
+    // 🔴 KARAR 3: ibare Giriş ekranında (oturum açmamış incelemecinin
+    // gördüğü tek ekran) ve Ayarlar'da — burada ilki ölçülür.
+    await pumpApp(tester, adapter: routedAdapter(homeStubs()));
 
     final notice = find.textContaining('resmî bir belediye ya da kamu kurumu uygulaması değildir');
     await tester.scrollUntilVisible(notice, 200);

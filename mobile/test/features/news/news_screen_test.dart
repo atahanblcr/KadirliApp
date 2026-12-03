@@ -8,7 +8,8 @@ import '../../helpers/pump_app.dart';
 
 /// Haberler listesi (12.14): şerit + arama + boş/hata durumları.
 void main() {
-  const guest = {'auth.guestChoice': true};
+  // KARAR 3: misafir yok — ekran oturum açık koşar (`signedIn: true`).
+  const basePrefs = <String, Object>{};
 
   const categories = [
     {
@@ -81,7 +82,7 @@ void main() {
   Future<FakeHttpAdapter> openNews(
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)> routes = const {},
-    Map<String, Object> prefs = guest,
+    Map<String, Object> prefs = basePrefs,
     String location = '/haberler',
   }) async {
     // ⚠️ Varsayılan 800x600 yüzeyde uzun ekranlarda `tap` "off-screen" diye
@@ -100,7 +101,8 @@ void main() {
       '/v1/news': newsRoute(list: [article()]),
       ...routes,
     });
-    final container = await pumpApp(tester, prefs: prefs, adapter: adapter);
+    final container = await pumpApp(tester, prefs: prefs,
+      signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     return adapter;
@@ -328,7 +330,7 @@ void main() {
       final adapter = await openNews(
         tester,
         prefs: {
-          ...guest,
+          ...basePrefs,
           'news.saved': [
             '{"id":"n9","title":"Kaydedilmiş haber",'
                 '"excerpt":"Özet","readingMinutes":4,'
@@ -351,7 +353,7 @@ void main() {
       await openNews(
         tester,
         prefs: {
-          ...guest,
+          ...basePrefs,
           'news.saved': [
             'bu JSON değil',
             '{"id":"n9","title":"Sağlam kayıt"}',

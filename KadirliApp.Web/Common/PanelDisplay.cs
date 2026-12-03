@@ -400,7 +400,9 @@ public static class PanelDisplay
         ["mobile_otp"] = new("Mobil (OTP)", "bg-teal-100 text-teal-800", "fa-mobile-screen"),
         // Faz 12.7: sosyal giriş ayrı bir kanal — "bu hesaba hangi yoldan girildi?" sorusunun
         // cevabı OTP ile karışmamalı.
-        ["social"] = new("Sosyal giriş", "bg-blue-100 text-blue-800", "fa-right-to-bracket")
+        ["social"] = new("Sosyal giriş", "bg-blue-100 text-blue-800", "fa-right-to-bracket"),
+        // 3 Ara 2026 — e-posta + kod ile giriş.
+        ["email"] = new("E-posta (kod)", "bg-yellow-100 text-yellow-800", "fa-envelope")
     };
 
     private static readonly Dictionary<string, PanelBadge> LoginFailureReasons = new(StringComparer.OrdinalIgnoreCase)
@@ -429,7 +431,9 @@ public static class PanelDisplay
     private static readonly Dictionary<string, PanelBadge> SocialProviderBadges = new(StringComparer.OrdinalIgnoreCase)
     {
         ["google"] = new("Google", "bg-red-100 text-red-800", "fa-google"),
-        ["apple"] = new("Apple", "bg-gray-200 text-gray-800", "fa-apple")
+        ["apple"] = new("Apple", "bg-gray-200 text-gray-800", "fa-apple"),
+        // 3 Ara 2026 — sosyal değil ama aynı kimlik tablosunda (`EmailIdentity.Provider`).
+        ["email"] = new("E-posta", "bg-yellow-100 text-yellow-800", "fa-envelope")
     };
 
     private static readonly Dictionary<string, PanelBadge> SuspicionRuleBadges = new(StringComparer.OrdinalIgnoreCase)
@@ -456,7 +460,11 @@ public static class PanelDisplay
         // Faz 12.15 — "Elle gönderim"den ayrı bir satır olmak zorunda: ikisi de yönetici
         // tetikliyor ama haber bildiriminin gidilecek bir kaydı var (deep-link) ve panoda
         // o satırdan habere geri bağlantı çiziliyor.
-        ["news"] = new("Haber", "bg-sky-100 text-sky-800", "fa-newspaper")
+        ["news"] = new("Haber", "bg-sky-100 text-sky-800", "fa-newspaper"),
+        // Bildirim tercihleri turu (3 Ara 2026) — yayın anında kendiliğinden giden üç kaynak.
+        ["death"] = new("Vefat", "bg-gray-100 text-gray-800", "fa-dove"),
+        ["event"] = new("Etkinlik", "bg-orange-100 text-orange-800", "fa-calendar-day"),
+        ["campaign"] = new("Kampanya", "bg-emerald-100 text-emerald-800", "fa-tag")
     };
 
     private static readonly Dictionary<string, PanelBadge> PushTargets = new(StringComparer.OrdinalIgnoreCase)

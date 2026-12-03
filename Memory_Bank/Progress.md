@@ -6,7 +6,13 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 
 ## 🚦 AÇIK MADDELER PANOSU — *tek bakışta ne kaldı*
 
-> **Son doğrulama: 3 Aralık 2026 (ikinci oturum) — 🛠️ PLAY GÜN 4: koddaki son üç kalem KAPANDI — 🔴 yedek (+ geri yükleme
+> **Son doğrulama: 3 Aralık 2026 (üçüncü oturum) — 🛠️ KARAR 3 (misafir yok) + bildirim tercihleri (Eczane/İlan kalktı,
+> Vefat/Etkinlik/Kampanya yayında bildirim) + e-posta ile giriş (kod).** Kullanıcının *"insan işleri dışında prod öncesi ne
+> kaldı?"* sorusuna yapılan analizden doğdu; teslim raporu → `# ✅ 3 ARA (3. OTURUM) TESLİM` (dosyanın sonu). Karşılama
+> ekranları bu oturuma **sığmadı** → A'da. 🐛 Bulunan: ayarlardaki 7 bildirim anahtarının **5'i** hiçbir şey yapmıyordu ·
+> misafir **hiç** push alamıyordu · bildirim listesi süzgecinin "yeni tür eklenince dal yaz" uyarısı.
+>
+> *(önceki doğrulama:)* **3 Aralık 2026 (ikinci oturum) — 🛠️ PLAY GÜN 4: koddaki son üç kalem KAPANDI — 🔴 yedek (+ geri yükleme
 > tatbikatı) · 🔴 12.24b rıza defteri (+ 19 süzgeç ilişkisinin tasnifi) · 🟠 Y8 `/gizlilik` + `/hesap-silme`.** Kapanan satırlar
 > silindi; teslim raporu → `# ✅ PLAY GÜN 4 TESLİM` (dosyanın sonu). 🔑 **Play iç testine kadar kod tarafında açık 🔴/🟠 kalmadı** —
 > kalan her şey insan/hesap işi (Y1 · Y6 · Y20 · sunucu · hukuki metinler · `0c` madde 10). 🐛 Gün 4 iki gerçek hata buldu:
@@ -161,6 +167,12 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
    `restore.sh verify` elle koşulmalı; (e) 🔴 **gizlilik politikası ve KVKK aydınlatma metninin bir sürümü yayınlanmadan
    `/gizlilik` 404 verir** (doğru davranış — ölçüldü: yerel veritabanında ikisinin de **hiç** sürümü yok) → Play incelemesi
    gizlilik URL'sini açar, yani metinler **kapalı testten önce** yayında olmalı.
+11. 🆕 **E-posta ile girişi açmak (3 Ara 2026 — kod hazır, varsayılan KAPALI):** alan adı alındıktan sonra (a) gönderici
+   adres (ör. `giris@<alan adı>`) + SMTP sağlayıcısı (`EMAIL_PROVIDER=Smtp`, `EMAIL_SMTP_*`); (b) DNS'te **SPF + DKIM +
+   DMARC** — yoksa kodlar spam'e düşer ya da hiç ulaşmaz ve vatandaş *"kod gelmedi"* der (hata yok, log yok); (c) bir
+   Gmail/Outlook adresine gerçek kod gönderilip **gelen kutusuna** düştüğü görülür; (d) sunucuda `AUTH_EMAIL_ENABLED=true`
+   **ve** mobil derlemede `--dart-define=EMAIL_LOGIN=true` — ikisi **birlikte** (yalnız biri açılırsa ya düğme yok ya da
+   düğme `EMAIL_LOGIN_DISABLED` alır). Guard, Production'da `Email:Provider=Dev` ya da `Otp:DevMode=true` ile açılışı durdurur.
 
 #### 0d — Play Console doldurma taslağı *(koddan çıkarıldı; son hâlini insan verir)*
 
@@ -211,7 +223,9 @@ iOS / Apple (hesap yok) · 12.8 sosyal giriş · 12.24c kuyruk tavanı · `/v1/p
 penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB görsel) ·
 `SharedPreferencesAsync` · **.NET 10 geçişi** (Y17a — teste değil **üretime** blokaj) ·
 **telefon doğrulaması / SMS** (KARAR 1 — gerekirse içerik gönderirken bir kerelik; D'deki satır) ·
-🍎 **Apple ile giriş** (iOS'a geçerken zorunlu).
+🍎 **Apple ile giriş** (iOS'a geçerken zorunlu). ⚠️ **KARAR 3 (misafir yok) iOS'ta incelenmeli:** App Store
+5.1.1(v) hesap gerektirmeyen işlevler için zorunlu kayıt istemeyi kısıtlıyor — Play'de sorun değil, iOS'a geçerken
+"salt okunur gezinme" yeniden değerlendirilecek.
 
 ### A. Ürün — açık maddeler
 
@@ -221,6 +235,7 @@ penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB gö
 | 🟡 **12.24e — Kalıntılar** | `# 🚧 12.24` | API kökü `Hello KadirliApp .NET 8 API!` (**kimliksiz 200 + İngilizce**; 12.20 bunu panelde kapattı, kilit **yalnız Web projesini** tarıyor) · **1.199 satır ölü üreteç** (`gen_cqrs_phase4.py` · `generate_domain.py`, **0 referans**; 12.20b'nin kilidi **`wwwroot`** ile sınırlı) · 13 derleme uyarısı (`CS0114` gerçek tuzak; `CS8604` **incelendi, hata değil**) · panel doğrulama mesajı **İngilizce** |
 | 🟡 **12.25 — CİHAZ SAATİNE GÜVEN** | `# 🚧 12.25` | 🔬 **31 Ağu 2026'da canlıda görüldü, kök nedeni ÖLÇÜLDÜ: kod DOĞRU, emülatörün saati 10 gün geriydi** (emülatör `2026-08-21`, host `2026-08-31`) → 22 Ağustos tarihli etkinlik kartı **"Yarın"** rozeti taşıyordu. Rapor edilen olay **çevreseldir**; açık kalan şey onun **sınıfı**: cihaz saati bu uygulamada **doğrulanmayan bir girdi** ve yanlış olduğunda projenin imza hasar sınıfını üretiyor — *hata yok, log yok, yalnız kendinden emin yanlış bir cümle*. Kapsam ölçüldü: **33 `DateTime.now()` çağrı yeri**, kullanıcıya görünen göreli zaman **6 modülde**. 🔑 Kaldıraç **zaten boruda ve kullanılmıyor**: `meta.timestamp` her yanıtta geliyor ve `ApiMeta`'ya ayrıştırılıyor, ama **okuyan tek satır yok** (ölçüldü). 🔴 **Karar verilmedi** (eşik ne? sessizce düzelt mi, kullanıcıya söyle mi?) — ⚠️ çevrimdışı mod (12.14 kaydedilenler) sunucuya hiç değmeden çalışmak **zorunda** |
 | **12.8 — Sosyal giriş: mobil** | `### 12.8` · `🚀 0` → Y20 | ✅ **Google ayağı yazıldı (Y19, 3 Ara 2026)**: `LoginScreen` Google öncelikli, telefon yolu **yalnız dev derlemede** (prod'da bağlantı yok **ve** router kapalı), kayıt `socialToken` ile telefonsuz. Canlı doğrulama **Y20**'yi (OAuth istemcileri + üç SHA-1) bekliyor. 🍎 Apple ayağı Apple Developer hesabını bekliyor ve iOS'a geçerken **zorunlu** (App Store 4.8) |
+| 🟠 **Karşılama ekranları + açıklamalı bildirim izni** *(3 Ara 2026 analizi — bu oturuma sığmadı)* | `# ✅ 3 ARA (3. OTURUM) TESLİM` | İlk açılışta tanıtım yok; bildirim izni (Android 13+) Google girişinin **hemen ardından bağlamsız** isteniyor → reddeden bir daha kolay sorulmaz ve kesinti bildirimini hiç almaz. Plan: 2–3 sayfa tanıtım → *"kesinti olunca haber verelim mi?"* açıklaması → sistem izni → giriş. KARAR 3 ile mahalle zaten kayıtta seçiliyor. ⚠️ "Görüldü" işareti tercih deposunda → depo bozukken açılışı **kilitlememeli** (§7 madde 85); yönlendirme yalnız router'ın tek noktasından |
 | 📌 **Hukuki metinlerin GERÇEK içeriği** | 12.16/12.17 notları | 🔴 **Kod işi değil, İNSAN işi** ve yayından önce zorunlu. Zincirin tamamı çalışıyor (12.17 canlı doğrulandı) ama bugün yayında olan metinler **test metnidir** — yerel veritabanında, benim yazdığım örnekler. Gerçek KVKK aydınlatma + açık rıza metnini **hukukçu** yazmalı; kod onu bekliyor, tahmin etmiyor (12.16 kararı: metin **seed edilmez**) |
 
 ### B. Karar bekleyenler (kod değil, tercih)
@@ -8064,3 +8079,55 @@ Y6 içerik · hukuki metinler.
 📌 **Sıradaki:** kod tarafında Play iç testine kadar açık 🔴/🟠 **yok**. İnsan: Y1 alan adı (+ `SITE_DOMAIN` DNS) · Y20 OAuth +
 üç SHA-1 · sunucu · `SUPPORT_EMAIL` · yedeğin sunucu dışı kopyası · Y6 içerik · **hukuki metinler (gizlilik + KVKK aydınlatma
 yayınlanmalı)**. Kod (⚪): 12.24c push kuyruğu · 12.24e kalıntılar · 12.25 cihaz saati · Y17 .NET 10.
+
+---
+
+# ✅ 3 ARA (3. OTURUM) TESLİM — KARAR 3 · bildirim tercihleri · e-posta ile giriş
+
+**İstek (kullanıcı):** ayağa kaldır → dokümanları oku → *"insan işleri dışında prod öncesi ne kaldı?"* analizi (karşılama
+ekranları? bildirim tercihi seçtirebiliyor muyuz? Google dışında e-postayla kayıt?). Analizden sonra üç **karar**:
+(1) **misafir girişi istenmiyor**, (2) bildirim: **eczane ve ilan için gerek yok**, vefat/etkinlik/kampanya **evet**,
+(3) e-posta ile kayıt **kodlu (parolasız)** önerisi kabul; ulaşım (SPF/DKIM) alan adından sonra — *"önceden hazır etsek
+yeterli"* → kod hazır, bayrak kapalı.
+
+**Analizin ölçülmüş bulguları:**
+- Ayarlar'daki 7 bildirim anahtarından yalnız **Duyurular** ve **Haberler** bir gönderimi yönetiyordu; **Vefat · Nöbetçi
+  eczane · Etkinlikler · İlanlar · Kampanyalar** için hiçbir gönderim kaynağı **yoktu** (`PushPreferenceTopics` yalnız iki
+  ekseni okuyordu; `INotificationDispatcher`'ı çağıran 4 yer vardı). "İşlevsiz buton yok" kuralının sunucu tarafı ihlali.
+- **Misafir hiç push almıyordu:** alıcılar `users` tablosundan, FCM jetonu girişten sonra kaydediliyor → kesinti bildirimi
+  misafir gezen herkese sessizce ulaşmıyordu. KARAR 3 bunu ürün düzeyinde kapattı.
+- Karşılama ekranı **yok**; bildirim izni Google girişinin ardından bağlamsız isteniyor (A'ya yazıldı).
+- E-posta ile giriş **yoktu**; mimari hazırdı ("kanıt → kayıt jetonu → ortak `register`" kalıbının üçüncü kanıtı).
+
+**Yapılan:**
+1. **KARAR 3 — misafir yok (§7 madde 99).** Router'ın oturumsuz dalı artık bir **izin listesi**: `/giris` · (bayraklı)
+   telefon/e-posta ekranları · hukuki metinler. `continueAsGuest`/`hasChosenGuest` silindi; eski kurulumdan kalan
+   `auth.guestChoice` anahtarı açılışta temizleniyor. Giriş ekranı Y9 ibaresini (`kUnofficialNotice` — tek kaynak, Ayarlar da
+   onu kullanıyor) ve "Yasal metinler" bağlantısını taşıyor: oturumsuz birinin (mağaza incelemecisi dahil) gördüğü tek ekran.
+   Test düzeneği: `pumpApp(signedIn: true)` (jeton + `GET /v1/users/me` varsayılanı); ~25 ekran testi buna geçti, misafire
+   özgü 12 test silindi (davranış artık yok), kilit iki yönlü yeniden yazıldı.
+   ⚠️ Backend public uçları **anonim kaldı** — kontrat değişmedi.
+2. **Bildirim tercihleri (§7 madde 97).** Mobil `NotificationTopic`'ten `pharmacy` + `ads` çıktı (model alanları ve DTO
+   **duruyor** — §5). `PublicationNotifier` (tek sahip): yayına çıkışta (onay **ve** `AutoApprove` ile oluşturma) kendi
+   ekseninde bildirim; görünmeyen içerik bildirilmez (dünden eski cenaze · geçmiş etkinlik · başlamamış/bitmiş kampanya);
+   "bir kez" = ön-denetim + `ix_push_campaigns_publication_source_id_unique` (+ yarışta `DbUpdateException` yutulur, onay
+   geri alınmaz). Panel pano rozetleri (Vefat · Etkinlik · Kampanya). Gelen kutusu süzgecine üç dal. Migration
+   `PublicationPushOnce` — üretilen SQL okundu: yalnız `CREATE INDEX`, **DROP yok** (12.15 tuzağı).
+   ⚠️ Bilinen sınır: ileri tarihli kampanya başladığında bildirim **kendiliğinden gitmez** (zamanlanmış iş yok).
+3. **E-posta + kod ile giriş (§7 madde 98).** `POST /v1/auth/email/request` + `/verify`; `IdentitySignIn`
+   (`SocialLoginCommandHandler`'dan çıkarıldı — iki kapı tek oturum yolu); `RedisOneTimeCodeStore` (telefon OTP'siyle ortak
+   çekirdek, anahtarlar birebir korundu); `EmailAddresses.Normalize`; `EmailIdentity.Provider = "email"` (**bilerek**
+   `SocialProviders`'ta değil); `LoginChannels.Email` + panel rozetleri; guard'a iki engelleyici + "hiç giriş yolu yok"
+   kuralına üçüncü yol; compose/şablon `AUTH_EMAIL_ENABLED` (varsayılan false). Mobil: `/giris/eposta` (tek ekran iki adım),
+   `Env.emailLoginEnabled` (`EMAIL_LOGIN`, prod'da kapalı), kayıt ekranı *"E-posta adresiniz doğrulandı"* der.
+
+🐛 **Bulunanlar:** (a) `ProductionStackTests.Y14_…` düz `"Email__"` arıyordu ve **giriş bayrağını** e-posta gönderim ayarı
+sandı → anahtarın başına bakan regex'e daraltıldı; elle yazılmış `Email__Provider` satırıyla **hâlâ kırmızı** olduğu ölçüldü.
+(b) `EndpointAuthorizationSweepTests` iki yeni anonim ucu yakaladı (doğru — gerekçeyle listeye girdi). (c) Giriş ekranı
+uzayınca telefon bağlantısı test yüzeyinin dışına düştü; `scrollUntilVisible` önbellek alanındaki widget'ı "görünür"
+sayıyordu → `scrollUntilVisible` + `ensureVisible`.
+
+🧪 **Bozma turu:** misafir **2/2** · yayın bildirimi **4/4** (+ bir ölçüm: ön-denetim silinince yeşil — kuralı indeks
+tutuyor; yakalama da silinince kırmızı) · gelen kutusu dalı **1/1** · e-posta mobil **3/3** · compose kontrolü **1/1**.
+**Sonuç:** `dotnet test` + `flutter analyze` + `flutter test` yeşil (sayılar CLAUDE.md'de). Görünmez sözleşme **96 → 99**.
+

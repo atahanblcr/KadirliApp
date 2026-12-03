@@ -27,6 +27,9 @@ abstract final class AppRoutes {
   static const phoneFlow = {phoneLogin, otpVerify};
   static const register = '/kayit';
 
+  /// E-posta + kod ile giriş (3 Ara 2026) — tek ekran iki adım; yalnız bayrak açıkken.
+  static const emailLogin = '/giris/eposta';
+
   // --- Ayarlar / Kontrol + Profil (11.5) ---
   static const settings = '/ayarlar';
 
@@ -194,7 +197,7 @@ abstract final class AppRoutes {
   static const networkProbe = '/gelistirici/ag';
 
   /// Giriş akışının ekranları — oturum açıkken buralara girilmez.
-  static const authFlow = {login, phoneLogin, otpVerify, register};
+  static const authFlow = {login, phoneLogin, otpVerify, emailLogin, register};
 
   /// **Oturum zorunlu** rota önekleri. Anonim kullanıcı bunlara giderse
   /// `/giris`e yönlendirilir.

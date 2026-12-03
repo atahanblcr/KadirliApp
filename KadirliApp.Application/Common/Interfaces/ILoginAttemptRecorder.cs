@@ -21,8 +21,11 @@ public static class LoginChannels
     /// </remarks>
     public const string Social = "social";
 
+    /// <summary>E-posta + kod ile giriş (3 Ara 2026).</summary>
+    public const string Email = "email";
+
     public static readonly IReadOnlySet<string> All =
-        new HashSet<string>(StringComparer.Ordinal) { Panel, MobileOtp, Social };
+        new HashSet<string>(StringComparer.Ordinal) { Panel, MobileOtp, Social, Email };
 }
 
 /// <summary>

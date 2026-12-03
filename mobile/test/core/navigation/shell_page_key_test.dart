@@ -32,7 +32,7 @@ void main() {
     final container = await pumpApp(
       tester,
       adapter: routedAdapter(homeStubs()),
-      prefs: {'auth.guestChoice': true},
+      signedIn: true,
     );
     await settleApp(tester);
     return container.read(routerProvider);

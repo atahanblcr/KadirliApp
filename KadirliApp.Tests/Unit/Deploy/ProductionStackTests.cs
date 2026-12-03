@@ -80,7 +80,10 @@ public class ProductionStackTests
             "panelin 'uyarı kanalını şimdi dene' butonu panel sürecinde koşar — başka kanalı sınamasın");
 
         // Çapa dışında elle yazılmış bir e-posta satırı = iki doğru kaynak.
-        WithoutComments(Service("api") + Service("web")).Should().NotContain("Email__",
+        // 🐛 3 Ara 2026: ilk hâli düz `NotContain("Email__")` idi ve `Auth__Email__Enabled`'ı
+        // (e-posta GÖNDERİM ayarı değil, giriş BAYRAĞI) yanlışlıkla yakaladı. Kural anahtarın
+        // BAŞINA bakar: `Email__*` bölümü yalnız çapadan gelir.
+        WithoutComments(Service("api") + Service("web")).Should().NotMatchRegex(@"(?m)^\s+Email__",
             "e-posta ayarları YALNIZ çapadan gelir");
     }
 

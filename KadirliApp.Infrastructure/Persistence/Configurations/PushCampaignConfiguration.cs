@@ -59,5 +59,18 @@ public class PushCampaignConfiguration : IEntityTypeConfiguration<PushCampaign>
          .IsUnique()
          .HasFilter("source = 'news' AND source_id IS NOT NULL")
          .HasDatabaseName("ix_push_campaigns_news_source_id_unique");
+
+        // 🔑 Bildirim tercihleri turu (3 Ara 2026) — vefat · etkinlik · kampanya YAYINA
+        // ÇIKTIĞINDA giden bildirim de terminal: kayıt başına tek kampanya
+        // (`PublicationNotifier`). Haber indeksinden AYRI çünkü kapsamı farklı bir kaynak
+        // kümesi; aynı kolon kümesi olduğu için yukarıdaki iki tuzak (adlı aşırı yükleme +
+        // `HasDatabaseName`) burada da geçerli. Filtredeki liste
+        // `PushCampaignSources.Publication` ile aynı olmak zorunda —
+        // `PublicationNotificationTests` ikisini karşılaştırıyor.
+        b.HasIndex(new[] { nameof(PushCampaign.Source), nameof(PushCampaign.SourceId) },
+                   "PublicationSourceUnique")
+         .IsUnique()
+         .HasFilter("source IN ('campaign', 'death', 'event') AND source_id IS NOT NULL")
+         .HasDatabaseName("ix_push_campaigns_publication_source_id_unique");
     }
 }

@@ -11,7 +11,8 @@ import '../../helpers/pump_app.dart';
 
 /// Vefat ilanları: liste + detay + bildirim (11.11).
 void main() {
-  const guest = {'auth.guestChoice': true};
+  // KARAR 3: misafir yok — ekran oturum açık koşar (`signedIn: true`).
+  const basePrefs = <String, Object>{};
 
   /// Bugünden [inDays] gün sonrası — **Kadirli takvim günü**, 00:00 UTC.
   /// (`funeralDate` sunucuda bu konvansiyonla yazılıyor; UTC "şimdi"si
@@ -69,7 +70,7 @@ void main() {
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)> routes = const {},
     String location = '/vefat',
-    Map<String, Object> prefs = guest,
+    Map<String, Object> prefs = basePrefs,
     TokenStore? tokenStore,
   }) async {
     // ⚠️ Varsayılan 800x600 yüzey uzun ekranlarda `tap`'i reddediyor (11.7).
@@ -106,6 +107,7 @@ void main() {
     final container = await pumpApp(
       tester,
       prefs: prefs,
+      signedIn: true,
       adapter: adapter,
       tokenStore: tokenStore,
     );

@@ -74,7 +74,7 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
         'Hesabınız silindi. Aynı numarayla dilediğiniz zaman yeniden '
         'kayıt olabilirsiniz.',
       );
-      // Yönlendirmeyi router yapar (anonim + misafir tercihi sıfır → Giriş).
+      // Yönlendirmeyi router yapar (anonim → Giriş; misafir modu yok — KARAR 3).
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
@@ -94,7 +94,7 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
       // yığının üstüne binmiş, redirect ise altındaki konumu değiştiriyor →
       // kullanıcı sonsuz spinner'da kalıyordu (canlıda yakalandı). `go`
       // yığını komple değiştirir; nereye gidileceğine yine router karar verir
-      // (anonim + misafir tercihi sıfır → Giriş).
+      // (anonim → Giriş; misafir modu yok — KARAR 3).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go(AppRoutes.home);
       });

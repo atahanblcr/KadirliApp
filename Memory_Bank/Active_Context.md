@@ -1,5 +1,25 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: KARAR 3 (misafir yok) · bildirim tercihleri · e-posta ile giriş (3 Aralık 2026, üçüncü oturum)
+>
+> **İstek:** ayağa kaldır → dokümanları oku → *"insan işleri dışında prod öncesi ne kaldı?"* (karşılama ekranı, bildirim
+> tercihi seçimi, e-postayla kayıt). Analizden sonra kullanıcı kararları: **misafir yok** · bildirim **eczane/ilan hayır,
+> vefat/etkinlik/kampanya evet** · e-posta **kodlu** giriş (ulaşım ayarı alan adından sonra, kod şimdi hazır) → planla, yap,
+> dokümanla, commit + push.
+>
+> - **KARAR 3:** router oturumsuz kullanıcıya yalnız giriş akışını + hukuki metinleri açar (izin listesi, §7 madde 99).
+>   Gerekçe ölçüldü: misafir hiç push alamıyordu. Y9 ibaresi + yasal bağlantı giriş ekranında da. Testler `signedIn: true`.
+> - **Bildirim:** 7 anahtarın 5'i boştu → Eczane/İlan ekrandan kalktı; Vefat/Etkinlik/Kampanya yayına çıkınca **bir kez**
+>   (`PublicationNotifier`, kısmi unique indeks, §7 madde 97) + gelen kutusu süzgecine dallar.
+> - **E-posta + kod:** `/v1/auth/email/*`, `IdentitySignIn` (Google ile ortak oturum yolu), `RedisOneTimeCodeStore` (telefonla
+>   ortak çekirdek), bayrak sunucuda + mobilde **kapalı** (§7 madde 98). Açma adımları: `Progress.md` → `0c` madde 11.
+> - Görünmez sözleşme **96 → 99**. Bozma turu: 2/2 · 4/4 · 1/1 · 3/3 · 1/1.
+>
+> **Sıradaki:** 🟠 karşılama ekranları + açıklamalı bildirim izni (sığmadı, pano A) · insan işleri (Y1 alan adı → ardından
+> e-posta için SPF/DKIM/SMTP) · 12.24c · .NET 10. Ayrıntı: `Progress.md` → `# ✅ 3 ARA (3. OTURUM) TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: PLAY GÜN 4 — yedek + tatbikat · 12.24b · Y8 (3 Aralık 2026, ikinci oturum)
 >
 > **İstek:** ayağa kaldır → dokümanları oku → panonun kod kalemlerini öncelikle bir oturuma sığacak kadar yap → doküman +

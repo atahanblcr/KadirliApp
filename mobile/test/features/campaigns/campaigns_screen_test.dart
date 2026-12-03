@@ -12,7 +12,8 @@ import '../../helpers/profile_fixtures.dart';
 
 /// Kampanyalar: liste + detay + indirim kodu (11.10).
 void main() {
-  const guest = {'auth.guestChoice': true};
+  // KARAR 3: misafir yok — ekran oturum açık koşar (`signedIn: true`).
+  const basePrefs = <String, Object>{};
 
   String isoFromNow(int inDays) =>
       DateTime.now().toUtc().add(Duration(days: inDays)).toIso8601String();
@@ -56,7 +57,7 @@ void main() {
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)> routes = const {},
     String location = '/kampanyalar',
-    Map<String, Object> prefs = guest,
+    Map<String, Object> prefs = basePrefs,
     TokenStore? tokenStore,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -67,6 +68,7 @@ void main() {
     final container = await pumpApp(
       tester,
       prefs: prefs,
+      signedIn: true,
       adapter: adapter,
       tokenStore: tokenStore,
     );
@@ -133,31 +135,6 @@ void main() {
     expect(find.text('Şu an kampanya yok'), findsOneWidget);
     // Filtre yokken "temizle" butonu da olmamalı (işlevsiz buton yok).
     expect(find.text('Aramayı temizle'), findsNothing);
-  });
-
-  testWidgets('detayda kod butonu vardır; misafirde giriş daveti çıkar', (
-    tester,
-  ) async {
-    final adapter = await openCampaigns(
-      tester,
-      location: '/kampanyalar/c1',
-      routes: {
-        '/v1/campaigns': (_) async => jsonResponse(pagedBody([campaign()])),
-        '/v1/campaigns/c1': (_) async =>
-            jsonResponse(successEnvelope(campaign())),
-      },
-    );
-
-    expect(find.text('%25 indirim'), findsOneWidget);
-    expect(find.text('Koşullar'), findsOneWidget);
-
-    await tester.tap(find.text('İndirim kodunu göster'));
-    await tester.pumpAndSettle();
-
-    // Anonim kullanıcı router'la giriş ekranına ATILMAZ: davet gösterilir ve
-    // uca hiç istek gitmez.
-    expect(find.textContaining('giriş yap'), findsWidgets);
-    expect(adapter.lastOf('/v1/campaigns/c1/view-code'), isNull);
   });
 
   testWidgets('oturum açıkken kod ucu çağrılır ve modalda gösterilir', (

@@ -95,6 +95,12 @@ public class EndpointAuthorizationSweepTests : IClassFixture<CustomWebApplicatio
             "POST /v1/announcements/{id:guid}/view",
             "POST /v1/ads/{id:guid}/track-phone",       // ilan iletişim sayaçları
             "POST /v1/ads/{id:guid}/track-whatsapp",
+            // 3 Ara 2026: e-posta + kod ile giriş — login/verify-otp'nin e-posta karşılığı; anonim
+            // olması akışın tanımı. Korumalar: bayrak (`Auth:Email:Enabled`, kapalıyken fail-closed),
+            // hız sınırı (`auth` / `auth-signup`), adres başına saatlik tavan + 3 hatalı denemede
+            // 5 dk blok (telefonla ORTAK çekirdek: RedisOneTimeCodeStore).
+            "POST /v1/auth/email/request",
+            "POST /v1/auth/email/verify",
             "POST /v1/auth/login",                      // oturum açma akışı
             "POST /v1/auth/refresh",
             "POST /v1/auth/register",

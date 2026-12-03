@@ -56,6 +56,8 @@ public static class ProductionReadinessGuard
         // SMS sağlayıcısı yazmadan, sağlayıcı kapısını gevşetmeden.
         var phoneLoginEnabled = cfg.GetValue("Auth:Phone:Enabled", false);
         var socialLoginEnabled = cfg.GetValue("Auth:Social:Enabled", false);
+        // 3 Ara 2026 — e-posta + kod ile giriş (varsayılan kapalı).
+        var emailLoginEnabled = cfg.GetValue("Auth:Email:Enabled", false);
 
         // 1) OTP'nin yanıtta dönmesi — en tehlikelisi. Kimlik doğrulama tamamen çöker.
         if (phoneLoginEnabled && cfg.GetValue("Otp:DevMode", false))
@@ -191,12 +193,32 @@ public static class ProductionReadinessGuard
         // doğru olup birlikte geçilemez olabilir. Telefon bayrağı varsayılan olarak kapalı (KARAR 1) ve
         // sosyal bayrak da varsayılan kapalı → bu satır olmasaydı yeni bir kurulum Production'da
         // SORUNSUZ açılır, uçlar 200 döner ve hiçbir vatandaş hesap açamazdı — hata yok, log yok.
-        if (!phoneLoginEnabled && !socialLoginEnabled)
+        if (!phoneLoginEnabled && !socialLoginEnabled && !emailLoginEnabled)
         {
             blockers.Add(
-                "Auth:Phone:Enabled=false ve Auth:Social:Enabled=false → HİÇBİR giriş yolu açık değil; " +
+                "Auth:Phone:Enabled=false, Auth:Social:Enabled=false ve Auth:Email:Enabled=false → HİÇBİR giriş yolu açık değil; " +
                 "uygulama açılır ama kimse hesap açamaz ya da giriş yapamaz. Vatandaş girişi Google ile " +
                 "(KARAR 1): Auth__Social__Enabled=true + Auth__Social__Google__ClientIds__0=<web client id>.");
+        }
+
+        // 10b) 3 Ara 2026 — e-posta girişi açıkken kod GERÇEKTEN gitmeli. İki sessiz hata:
+        // `Email:Provider=Dev` → kod yalnız log'a yazılır, vatandaş hiç almaz (uç 200 döner);
+        // `Otp:DevMode=true` → kod herkes için "123456" ve YANITTA döner (kimlik doğrulama çöker).
+        if (emailLoginEnabled)
+        {
+            if (string.Equals(emailProvider, "Dev", StringComparison.OrdinalIgnoreCase))
+            {
+                blockers.Add(
+                    "Auth:Email:Enabled=true iken Email:Provider=Dev → giriş kodu e-postayla GİTMEZ, yalnız log'a " +
+                    "yazılır; kimse e-postayla giremez. Gerçek SMTP bağlayın (Email:Provider=Smtp) ya da bayrağı kapatın.");
+            }
+
+            if (cfg.GetValue("Otp:DevMode", false))
+            {
+                blockers.Add(
+                    "Auth:Email:Enabled=true iken Otp:DevMode=true → e-posta kodu sabit (123456) ve YANITTA döner; " +
+                    "herkes her adresle girer. Otp:DevMode=false yapın.");
+            }
         }
 
         // 11) Y8 (Play Gün 4) — /hesap-silme sayfasının tek işlevli parçası bu adres: Play, uygulamayı

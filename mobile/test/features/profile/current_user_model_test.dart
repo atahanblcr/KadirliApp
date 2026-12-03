@@ -129,7 +129,10 @@ void main() {
         // 🔑 Sıra EKRAN DÜZENİ, anahtarlar ise KONTRAT (`PATCH /v1/users/me/notifications`
         // gövde adları). 12.15b'de `news` eklendi ve Duyurular'ın ardına kondu — ızgaradaki
         // sırayla aynı. Anahtar adı değişirse tercih sessizce yazılmaz olur.
-        ['announcements', 'news', 'deaths', 'pharmacy', 'events', 'ads', 'campaigns'],
+        // 🔴 3 Ara 2026: `pharmacy` ve `ads` ekrandan KALKTI — arkalarında sunucuda hiç
+        // gönderim yoktu (ürün kararı: olmayacak). Yeni anahtar eklerken sunucudaki
+        // `PushPreferenceTopics` karşılığını da yaz; yoksa anahtar tutulmayan bir sözdür.
+        ['announcements', 'news', 'deaths', 'events', 'campaigns'],
       );
     });
   });

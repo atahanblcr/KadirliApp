@@ -9,7 +9,8 @@ import '../../helpers/pump_app.dart';
 
 /// Haber detayı (12.14): gövde, kaynağa gidiş, kaydetme ve "bulunamadı".
 void main() {
-  const guest = {'auth.guestChoice': true};
+  // KARAR 3: misafir yok — ekran oturum açık koşar (`signedIn: true`).
+  const basePrefs = <String, Object>{};
   const detailPath = '/v1/news/n1';
 
   Map<String, dynamic> article({
@@ -53,7 +54,7 @@ void main() {
   Future<FakeHttpAdapter> openDetail(
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)> routes = const {},
-    Map<String, Object> prefs = guest,
+    Map<String, Object> prefs = basePrefs,
     String location = '/haberler/n1',
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -67,7 +68,8 @@ void main() {
       detailPath: (_) async => jsonResponse(successEnvelope(article())),
       ...routes,
     });
-    final container = await pumpApp(tester, prefs: prefs, adapter: adapter);
+    final container = await pumpApp(tester, prefs: prefs,
+      signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     return adapter;
@@ -287,7 +289,7 @@ void main() {
         await openDetail(
           tester,
           prefs: {
-            ...guest,
+            ...basePrefs,
             'news.saved': [
               '{"id":"n1","title":"Kaydedilmiş haber",'
                   '"sourceUrl":"https://www.silagazetesi.com.tr/x/"}',
@@ -331,7 +333,7 @@ void main() {
       // ekranın en dar yerleri hiç denenmemiş bir ölçekte çizilirdi.
       await openDetail(
         tester,
-        prefs: {...guest, 'news.textScale': 'huge'},
+        prefs: {...basePrefs, 'news.textScale': 'huge'},
       );
 
       tester.platformDispatcher.textScaleFactorTestValue = 1.4;

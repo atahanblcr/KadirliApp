@@ -313,7 +313,7 @@ void main() {
     expect(find.text('Filtreyi kaldır'), findsOneWidget);
   });
 
-  testWidgets('misafir kullanıcı ilanlarım rotasına giremez (giriş gerekli)', (
+  testWidgets('oturumsuz kullanıcı ilanlarım rotasına giremez (giriş gerekli)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -322,7 +322,6 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: const {'auth.guestChoice': true},
       adapter: routedAdapter(homeStubs()),
     );
     container.read(routerProvider).go('/profil/ilanlarim');
@@ -330,6 +329,6 @@ void main() {
 
     // `protectedPrefixes` → router giriş ekranına yönlendirir.
     expect(find.text('İlanlarım'), findsNothing);
-    expect(find.textContaining('Telefon'), findsWidgets);
+    expect(find.text('Hesabınızla giriş yapın'), findsOneWidget);
   });
 }

@@ -41,3 +41,20 @@ public static class SocialProviders
     /// <summary>Tanınan bir sağlayıcı mı? (<see cref="Normalize"/>'ın evet/hayır hâli.)</summary>
     public static bool IsKnown(string? raw) => Normalize(raw) is not null;
 }
+
+/// <summary>
+/// E-posta + kod ile giriş (3 Ara 2026) — <c>user_identities.provider</c> değeri.
+/// </summary>
+/// <remarks>
+/// 🔴 <b>Bilerek <see cref="SocialProviders"/>'a EKLENMEDİ:</b> o liste "kimlik JETONU
+/// doğrulanan sağlayıcılar"dır (<c>POST /v1/auth/social</c>, bağla/çöz uçları). E-postanın
+/// jetonu yoktur, kanıtı sunucunun gönderdiği tek kullanımlık koddur. Listeye girseydi
+/// <c>/v1/auth/social</c> "email" sağlayıcısını kabul eder gibi görünür ve bağlama ucu
+/// kodsuz bir e-posta kimliği yaratmanın yolunu arardı.
+/// Kimlik satırında <c>ProviderUserId</c> = küçük harfe çevrilmiş e-posta adresidir.
+/// </remarks>
+public static class EmailIdentity
+{
+    public const string Provider = "email";
+}
+

@@ -11,7 +11,6 @@ import '../../helpers/profile_fixtures.dart';
 /// İlanlar listesi (11.8): arama · kategori (iki katman) · sıralama ·
 /// fiyat aralığı · sonsuz kaydırma · favori.
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   // Kök kategoriler — chip şeridi yatay ve tembel, testte dokunulan kategori
   // `displayOrder` ile başa alınıyor (11.7'de öğrenilen tuzak).
@@ -100,7 +99,7 @@ void main() {
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)>? routes,
     String location = '/ilanlar',
-    bool signedIn = false,
+    bool signedIn = true,
   }) async {
     // ⚠️ Varsayılan 800x600 test yüzeyinde şeritler + liste ekrandan taşıp
     // `tap` reddediliyor → gerçek telefon yüzeyi (11.7'de öğrenildi).
@@ -121,7 +120,6 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: signedIn ? const {} : guest,
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : InMemoryTokenStore(),
@@ -391,18 +389,6 @@ void main() {
     expect(find.text('En yeni'), findsOneWidget, reason: 'sıralama çalışır');
   });
 
-  testWidgets('misafir favoriye basınca giriş daveti çıkar, istek gitmez', (
-    tester,
-  ) async {
-    final adapter = await openAds(tester);
-
-    await tester.tap(find.byIcon(Icons.favorite_border_rounded));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Bunun için giriş gerekiyor'), findsOneWidget);
-    expect(adapter.countOf('/v1/ads/ad-1/favorite'), 0);
-  });
-
   testWidgets('oturum açık kullanıcıda kalp iyimser dolar ve uca yazılır', (
     tester,
   ) async {
@@ -448,11 +434,6 @@ void main() {
       findsOneWidget,
       reason: 'iyimser değişiklik geri alınmalı',
     );
-  });
-
-  testWidgets('misafirken favori ucuna hiç istek gitmez', (tester) async {
-    final adapter = await openAds(tester);
-    expect(adapter.countOf('/v1/users/me/favorites'), 0);
   });
 
   testWidgets('karta dokununca detay açılır ve alt sekme çubuğu kalır', (

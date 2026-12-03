@@ -12,8 +12,8 @@ sealed class AuthState {
   /// Açılışta henüz karar verilmedi (splash) — yönlendirme yapılmaz.
   const factory AuthState.unknown() = AuthUnknown;
 
-  /// Oturum yok. Uygulama misafir olarak gezilebilir; korumalı aksiyonlar
-  /// nazikçe girişe yönlendirir.
+  /// Oturum yok. KARAR 3: misafir gezinme yok — router yalnız giriş akışını ve
+  /// hukuki metinleri açar.
   const factory AuthState.anonymous() = AuthAnonymous;
 
   /// Kimlik doğrulandı ama hesap **henüz yok** — kayıt ekranı tamamlanmalı.
@@ -26,6 +26,7 @@ sealed class AuthState {
     String? tempToken,
     String? socialToken,
     String? email,
+    String? provider,
   }) = AuthRegistering;
 
   /// Oturum açık.
@@ -52,7 +53,13 @@ final class AuthAnonymous extends AuthState {
 }
 
 final class AuthRegistering extends AuthState {
-  const AuthRegistering({this.phone, this.tempToken, this.socialToken, this.email})
+  const AuthRegistering({
+    this.phone,
+    this.tempToken,
+    this.socialToken,
+    this.email,
+    this.provider,
+  })
     : assert(
         (tempToken == null) != (socialToken == null),
         'kayıt jetonu tam olarak bir kaynaktan gelir (telefon YA DA sosyal)',
@@ -70,7 +77,13 @@ final class AuthRegistering extends AuthState {
   /// Yalnız sosyal akışta: sağlayıcının bildirdiği e-posta (gösterim için).
   final String? email;
 
+  /// Kimliği kanıtlayan kapı (`google` · `apple` · `email`) — ekran "neyiniz
+  /// doğrulandı" cümlesini buna göre kurar (3 Ara 2026).
+  final String? provider;
+
   bool get isSocial => socialToken != null;
+
+  bool get isEmail => provider == 'email';
 }
 
 final class AuthAuthenticated extends AuthState {

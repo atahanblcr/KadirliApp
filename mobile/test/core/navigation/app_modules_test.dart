@@ -37,7 +37,7 @@ void main() {
   testWidgets('her modül kartı açılabilir bir ekrana gider', (tester) async {
     await pumpApp(
       tester,
-      prefs: const {'auth.guestChoice': true},
+      signedIn: true,
       adapter: routedAdapter(homeStubs()),
     );
 

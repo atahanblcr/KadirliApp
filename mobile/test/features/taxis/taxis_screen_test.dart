@@ -13,7 +13,8 @@ import '../../helpers/profile_fixtures.dart';
 
 /// Taksiciler: liste + detay + çağrı (11.11).
 void main() {
-  const guest = {'auth.guestChoice': true};
+  // KARAR 3: misafir yok — ekran oturum açık koşar (`signedIn: true`).
+  const basePrefs = <String, Object>{};
 
   /// `url_launcher` platform kanalı — testte gerçek çevirici açılmaz; açılan
   /// URI yakalanıp doğrulanır (11.8 `AppLinks` testinin deseni).
@@ -75,7 +76,7 @@ void main() {
     WidgetTester tester, {
     Map<String, Future<ResponseBody> Function(RequestOptions)> routes = const {},
     String location = '/taksi',
-    Map<String, Object> prefs = guest,
+    Map<String, Object> prefs = basePrefs,
     TokenStore? tokenStore,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -86,6 +87,7 @@ void main() {
     final container = await pumpApp(
       tester,
       prefs: prefs,
+      signedIn: true,
       adapter: adapter,
       tokenStore: tokenStore,
     );
@@ -148,24 +150,6 @@ void main() {
 
     expect(find.text('Osman Kılıç'), findsOneWidget);
     expect(find.text('Ara'), findsNothing);
-  });
-
-  testWidgets('misafir "Ara"ya basınca çağrı ucuna istek gitmez', (
-    tester,
-  ) async {
-    final adapter = await openTaxis(
-      tester,
-      routes: {
-        '/v1/taxis/drivers': (_) async => jsonResponse(pagedBody([driver()])),
-      },
-    );
-
-    await tester.tap(find.text('Ara'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('giriş yap'), findsWidgets);
-    expect(adapter.lastOf('/v1/taxis/drivers/t1/call'), isNull);
-    expect(launched, isEmpty);
   });
 
   testWidgets(

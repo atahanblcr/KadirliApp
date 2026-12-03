@@ -15,10 +15,9 @@ import 'helpers/pump_app.dart';
 /// ve selamlama saate göre değişiyor (Günaydın/İyi günler/…) → metin tam
 /// eşleşme yerine 👋 ile aranıyor.
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   testWidgets('uygulama açılır ve Ana Sayfa hub + sekmeler görünür', (tester) async {
-    await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+    await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
     expect(find.textContaining('👋'), findsOneWidget);
     expect(find.text('Modüller'), findsOneWidget);
@@ -42,7 +41,7 @@ void main() {
   });
 
   testWidgets('Nunito fontu ve marka renkleri uygulanır', (tester) async {
-    await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+    await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
     final theme = Theme.of(tester.element(find.text('Modüller')));
     expect(theme.textTheme.bodyLarge?.fontFamily, 'Nunito');
@@ -52,14 +51,18 @@ void main() {
   });
 
   testWidgets('Ayarlar\'dan tema Açık↔Koyu değişir ve tercih kalıcıdır', (tester) async {
-    await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+    await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
     expect(Theme.of(tester.element(find.text('Modüller'))).brightness, Brightness.light);
 
     // Sağ üst ⚙️ → Ayarlar.
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
-    expect(find.text('Görünüm'), findsOneWidget);
+    // KARAR 3: oturum açık koşuyor → hesap + bildirim kartları "Görünüm"ü aşağı itiyor.
+    await tester.scrollUntilVisible(find.text('Koyu'), 200);
+    await tester.ensureVisible(find.text('Koyu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Koyu'), findsOneWidget);
 
     await tester.tap(find.text('Koyu'));
     await tester.pumpAndSettle();
@@ -83,7 +86,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+      await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
       final scaler = MediaQuery.textScalerOf(
         tester.element(find.text('Modüller')),
@@ -95,7 +98,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 0.5;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+      await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
       final scaler = MediaQuery.textScalerOf(
         tester.element(find.text('Modüller')),
@@ -112,7 +115,7 @@ void main() {
 
       await pumpApp(
         tester,
-        prefs: guest,
+        signedIn: true,
         adapter: routedAdapter(
           homeStubs(
             onDuty: [

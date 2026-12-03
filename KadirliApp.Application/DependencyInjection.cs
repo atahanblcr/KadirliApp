@@ -39,6 +39,8 @@ public static class DependencyInjection
         // Faz 10.10: duyuru yayınında bildirim üretimi — hem announcement command'leri
         // hem PublishScheduledAnnouncementsJob (Infrastructure) bu servisi kullanır.
         services.AddScoped<IAnnouncementNotificationGenerator, AnnouncementNotificationGenerator>();
+        services.AddScoped<IPublicationNotifier, PublicationNotifier>();
+        services.AddScoped<Features.Auth.IdentitySignIn>();
 
         // Faz 12.3: kesinti ↔ duyuru bağının TEK sahibi. Üç komut da (oluştur/güncelle/sil)
         // buradan geçer — ikinci bir gerçekleme "güncelleme ikinci duyuru üretti" ya da

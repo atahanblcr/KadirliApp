@@ -10,7 +10,6 @@ import '../../helpers/pump_app.dart';
 /// adaptörüyle koşturur; yanıt gövdeleri **canlı API'den alınan gerçek
 /// şekillerdir** (bkz. `Memory_Bank/API_CONTRACT.md`).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   String iso(Duration offsetFromNow) =>
       DateTime.now().toUtc().add(offsetFromNow).toIso8601String();
@@ -56,7 +55,7 @@ void main() {
   testWidgets('acil şerit bugünün nöbetçi eczanesini gösterir', (tester) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter(homeStubs(onDuty: [pharmacy()])),
     );
 
@@ -64,7 +63,7 @@ void main() {
   });
 
   testWidgets('nöbet atanmamışsa şerit bunu açıkça söyler (boş ≠ hata)', (tester) async {
-    await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+    await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
     expect(find.text('Bugünün nöbetçi eczanesi henüz girilmedi'), findsOneWidget);
     expect(find.text('Planlı elektrik kesintisi yok'), findsOneWidget);
@@ -73,7 +72,7 @@ void main() {
   testWidgets('süren kesinti uyarı olarak görünür', (tester) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter(
         homeStubs(
           outages: [
@@ -90,7 +89,7 @@ void main() {
   testWidgets('geçmiş kesintiler şeride girmez (uç tarih filtrelemiyor)', (tester) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter(
         homeStubs(
           outages: [
@@ -106,7 +105,7 @@ void main() {
   testWidgets('son duyurular vitrinde listelenir', (tester) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter(
         homeStubs(
           announcements: [
@@ -135,7 +134,7 @@ void main() {
   ) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter({
         ...homeStubs(onDuty: [pharmacy()]),
         '/v1/announcements': (_) async => jsonResponse(
@@ -161,7 +160,7 @@ void main() {
   testWidgets('modül kartına dokununca ilgili ekran açılır (ölü buton yok)', (
     tester,
   ) async {
-    await pumpApp(tester, prefs: guest, adapter: routedAdapter(homeStubs()));
+    await pumpApp(tester, signedIn: true, adapter: routedAdapter(homeStubs()));
 
     await tester.tap(find.text('Duyurular'));
     await tester.pumpAndSettle();
@@ -175,7 +174,7 @@ void main() {
   testWidgets('şeritteki eczane satırı Eczane modülüne götürür', (tester) async {
     await pumpApp(
       tester,
-      prefs: guest,
+      signedIn: true,
       adapter: routedAdapter(homeStubs(onDuty: [pharmacy()])),
     );
 
@@ -190,7 +189,7 @@ void main() {
 
   testWidgets('aşağı çekince üç veri kaynağı da tazelenir', (tester) async {
     final adapter = routedAdapter(homeStubs(onDuty: [pharmacy()]));
-    await pumpApp(tester, prefs: guest, adapter: adapter);
+    await pumpApp(tester, signedIn: true, adapter: adapter);
 
     expect(adapter.countOf('/v1/announcements'), 1);
     expect(adapter.countOf('/v1/pharmacies/on-duty'), 1);
@@ -206,7 +205,7 @@ void main() {
 
   testWidgets('sekmeler arasında geçiş veriyi yeniden çekmez', (tester) async {
     final adapter = routedAdapter(homeStubs(onDuty: [pharmacy()]));
-    await pumpApp(tester, prefs: guest, adapter: adapter);
+    await pumpApp(tester, signedIn: true, adapter: adapter);
 
     Finder tab(String label) => find.descendant(
       of: find.byType(NavigationBar),

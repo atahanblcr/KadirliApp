@@ -13,7 +13,6 @@ import '../../helpers/pump_app.dart';
 
 /// Ulaşım ekranı: iki sekme, arama, kart açma (11.12).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   const weekdayCodes = ['mon', 'tue', 'wed', 'thu', 'fri'];
 
@@ -138,7 +137,7 @@ void main() {
           jsonResponse(pagedBody(intracityItems ?? [intracity()])),
       ...routes,
     });
-    final container = await pumpApp(tester, prefs: guest, adapter: adapter);
+    final container = await pumpApp(tester, signedIn: true, adapter: adapter);
     container.read(routerProvider).go('/ulasim');
     await tester.pumpAndSettle();
     return adapter;

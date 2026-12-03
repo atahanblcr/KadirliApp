@@ -99,19 +99,20 @@ void main() {
             'deaths': true,
             'pharmacy': true,
             'events': true,
-            'ads': true,
-            'campaigns': false,
+            'ads': false,
+            'campaigns': true,
           }),
         ),
       });
 
       final prefs = await repositoryFor(adapter).updateNotificationPreferences({
-        NotificationTopic.ads: true,
+        NotificationTopic.campaigns: true,
       });
 
-      expect(adapter.lastOf('/v1/users/me/notifications')!.data, {'ads': true});
-      expect(prefs.ads, isTrue);
-      expect(prefs.campaigns, isFalse);
+      expect(adapter.lastOf('/v1/users/me/notifications')!.data, {'campaigns': true});
+      expect(prefs.campaigns, isTrue);
+      // Ekranda çizilmeyen alan (kontrat gereği DTO'da) yine okunur.
+      expect(prefs.ads, isFalse);
     });
   });
 

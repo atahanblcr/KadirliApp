@@ -372,7 +372,24 @@ hesabın satırını artık gösteriyor (`IgnoreQueryFilters`); 🔬 EF'in "15 u
 **19** riskli ilişki, tasnif **modelden** türeyen testte. 🟠 **Y8** `/gizlilik` + `/hesap-silme` **API'de** (betiksiz CSP, destek
 adresi guard'da zorunlu, Caddy kök alan adında yalnız iki yol). → **Kod tarafında Play iç testine kadar açık 🔴/🟠 yok.**
 
-**1408 backend + 941 mobil test, 96 görünmez sözleşme.**
+**✅ 3 Ara 2026 (üçüncü oturum) — KARAR 3 + bildirim tercihleri + e-posta girişi.** 🔴 **KARAR 3 (kullanıcı): misafir
+gezinme YOK** — oturumsuz kullanıcı yalnız giriş akışını ve hukuki metinleri görür; router bir **izin listesi** tutar
+(§7 madde 99). Gerekçe ölçüldü: misafir **hiç push alamıyordu** (alıcılar `users`'tan, FCM jetonu girişten sonra) → kesinti
+bildirimi şehrin bir kısmına sessizce gitmezdi. Y9 ibaresi + "Yasal metinler" artık **giriş ekranında** da (`kUnofficialNotice`).
+🔴 **Bildirim tercihleri:** ayarlardaki 7 anahtarın **5'inin arkasında hiç gönderim yoktu**. Ürün kararı: Eczane + İlan →
+**ekrandan kalktı** (DTO alanları kontrat gereği duruyor); Vefat · Etkinlik · Kampanya → **yayına çıkınca** kendi ekseninde,
+kayıt başına **bir kez** bildirim (`PublicationNotifier`; tetikleyici onay **ve** doğrudan yayınlı oluşturma — vefatın tek yolu
+ikincisi; kural kısmi unique indekste; §7 madde 97). Bildirim listesinin "hedefi yaşayan" süzgecine üç yeni dal yazıldı
+(yorumu 11.15c'den beri bunu istiyordu). 🔑 **E-posta + kod ile giriş** (`/v1/auth/email/*`, §7 madde 98): kimlik
+`user_identities`'e `provider="email"` olarak girer, oturum/kayıt Google'la **aynı** tek sahipten (`IdentitySignIn` —
+`SocialLoginCommandHandler`'dan çıkarıldı), kod çekirdeği telefonla **ortak** (`RedisOneTimeCodeStore`). Bayrak
+`Auth:Email:Enabled` + mobilde `EMAIL_LOGIN` — **ikisi de prod'da kapalı**; alan adı + SPF/DKIM + SMTP hazır olunca açılır
+(guard Production'da Dev posta / DevMode ile açılışı durdurur). 🐛 `ProductionStackTests`'in e-posta çapası kontrolü düz
+`"Email__"` arıyordu ve giriş bayrağını (`Auth__Email__Enabled`) yanlışlıkla yakaladı → anahtar **başına** bakacak şekilde
+daraltıldı ve gerçek ihlali hâlâ yakaladığı ölçüldü. ⏭️ **Sırada:** karşılama ekranları + açıklamalı bildirim izni
+(bu oturuma sığmadı) · 12.24c · .NET 10.
+
+**1449 backend + 944 mobil test, 99 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** *(3 Ara: Gün 4 ile koddaki 🔴/🟠 kalemler bitti — kalan insan işi)* — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -431,6 +448,15 @@ Gerçekten anonim olması gerekiyorsa `[AllowAnonymous]` **ve** `PanelAuthentica
 `AnonymousActions` listesine **gerekçeli** bir satır şart. ⚠️ `[Authorize]`'a **rol listesi**
 yazmak *"bu bir modül ekranıdır"* demektir → `[PanelPermission]` + menü satırı + matris anahtarı
 gerekir; modül değilse **rolsüz** `[Authorize]` yaz.
+⚠️ **Mobilde yeni bir ekran/rota eklerken** (KARAR 3): oturumsuz kullanıcıya açılması gerekiyorsa
+`app_router.dart`'taki **izin listesine** gerekçeyle ekle — liste bilerek dar (giriş akışı + hukuki metinler);
+eklemezsen ekran oturumsuzken **kapalı** doğar (doğru varsayılan). Ekran testleri artık `pumpApp(signedIn: true)` ile koşar.
+⚠️ **Yeni bir bildirim kaynağı ya da tercih anahtarı eklerken** üç yer birlikte değişir: `PushPreferenceTopics` (eksen) ·
+mobil `NotificationTopic` (anahtar yalnız arkasında gönderim varsa çizilir) · `GetMyNotificationsQuery`'nin "hedefi yaşayan"
+süzgecine **dal** (yoksa bildirim ölü bağlantı olarak listede kalır). Yayın anında giden bir kaynaksa `PublicationNotifier`'a ekle ve
+`PushCampaignSources.Publication` + kısmi unique indeksin filtresini **birlikte** genişlet (test ikisini karşılaştırıyor).
+⚠️ **Doğrulanmış bir kimlikten oturum açan yeni bir yol yazarsan** (Apple, başka bir sağlayıcı) `IdentitySignIn`'i çağır —
+yasak/pasif/silinmiş denetimlerinin ikinci bir kopyası yazılmaz.
 ⚠️ **Arka plan işi (Hangfire) yalnız API sürecinde koşar** (§7 madde 91): panel yalnız **kuyruğa atar**. Yeni bir iş bir
 ayara (e-posta, push, dış servis) dayanıyorsa o ayar **API'ye** geçmeli; panele de gerekiyorsa (panelden senkron
 kullanım) compose'da **çapa** ile ikisine birden. ⚠️ `JobStorage.Current` **statiktir** — onu okuyan bir davranışı test
@@ -548,7 +574,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (96 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (99 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -556,7 +582,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 96 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 99 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -625,7 +651,10 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 `mobile/test/release/release_config_test.dart` (client id kapısı),
 **94** → `Integration/Deploy/BackupScriptTests.cs` (betiğin **kendisi**, gerçek `postgres:15`'te) + `Unit/Deploy/ProductionStackTests.cs`,
 **95** → `Unit/Infrastructure/QueryFilterRelationshipTests.cs` (**kapsam EF modelinden**) + `Integration/Legal/LegalConsentTests.cs`,
-**96** → `Integration/Legal/PublicPagesTests.cs` + `Unit/Deploy/ProductionStackTests.cs` (adres dört dosyada) + `Unit/Api/ProductionReadinessGuardTests.cs`.
+**96** → `Integration/Legal/PublicPagesTests.cs` + `Unit/Deploy/ProductionStackTests.cs` (adres dört dosyada) + `Unit/Api/ProductionReadinessGuardTests.cs`,
+**97** → `Integration/Panel/PublicationNotificationTests.cs` (MediatR üzerinden · `pg_indexes` · gelen kutusu süzgeci),
+**98** → `Integration/Auth/EmailLoginTests.cs` + `Unit/Application/Auth/EmailAddressesTests.cs` + `Unit/Api/ProductionReadinessGuardTests.cs` + `mobile/test/features/auth/email_login_test.dart`,
+**99 istemci tarafı** → `mobile/test/features/auth/login_flow_widget_test.dart` (**iki yönlü**: 10 adres → Giriş **ve** `/yasal` açık).
 
 ## Değişmez kurallar
 

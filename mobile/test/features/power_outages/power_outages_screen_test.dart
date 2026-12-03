@@ -11,7 +11,6 @@ import '../../helpers/profile_fixtures.dart';
 
 /// Elektrik kesintileri listesi + detayı (11.6).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   String iso(Duration offset) =>
       DateTime.now().toUtc().add(offset).toIso8601String();
@@ -34,16 +33,16 @@ void main() {
     WidgetTester tester, {
     required Map<String, Future<ResponseBody> Function(RequestOptions)> routes,
     String location = '/kesintiler',
-    bool signedIn = false,
+    bool signedIn = true,
   }) async {
     final adapter = routedAdapter({...homeStubs(), ...routes});
     final container = await pumpApp(
       tester,
-      prefs: signedIn ? const {} : guest,
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
           : InMemoryTokenStore(),
       adapter: adapter,
+      signedIn: signedIn,
     );
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
@@ -110,27 +109,6 @@ void main() {
 
     expect(find.text('Savrun'), findsOneWidget);
     expect(find.text('Sona erdi'), findsOneWidget);
-  });
-
-  testWidgets('misafirde "sadece mahallem" anahtarı hiç çizilmez', (
-    tester,
-  ) async {
-    await openOutages(
-      tester,
-      routes: {
-        '/v1/power-outages': (_) async => jsonResponse(
-          successEnvelope([
-            outage(
-              id: '1',
-              start: const Duration(hours: 2),
-              end: const Duration(hours: 4),
-            ),
-          ]),
-        ),
-      },
-    );
-
-    expect(find.textContaining('Sadece'), findsNothing);
   });
 
   testWidgets(

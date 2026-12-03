@@ -50,6 +50,18 @@ abstract final class Env {
 
   static const String _phoneLoginOverride = String.fromEnvironment('PHONE_LOGIN');
 
+  static const String _emailLoginOverride = String.fromEnvironment('EMAIL_LOGIN');
+
+  /// E-posta + kod ile giriş bu derlemede görünür mü (3 Ara 2026).
+  ///
+  /// Telefon bayrağının aynası: **dev'de açık, prod'da kapalı**; prod'da
+  /// `--dart-define=EMAIL_LOGIN=true` ile açılır. Sunucudaki `Auth:Email:Enabled`'ın
+  /// istemci aynasıdır — üretimde ikisi birlikte, alan adı + SPF/DKIM + SMTP hazır
+  /// olduğunda açılır (yoksa kodlar ulaşmaz; sunucu kapalıyken ekran
+  /// `EMAIL_LOGIN_DISABLED` alır).
+  static bool get emailLoginEnabled =>
+      resolvePhoneLogin(flavorName: _flavorName, override: _emailLoginOverride);
+
   /// Telefon + OTP girişi bu derlemede görünür mü (KARAR 1 · Y19).
   ///
   /// Varsayılan: **dev'de açık, prod'da kapalı**. Dev'de açık olmasının sebebi

@@ -53,10 +53,12 @@ public class CreateEventCommand : IRequest<Guid>, IAuditableCommand
 public class CreateEventCommandHandler : IRequestHandler<CreateEventCommand, Guid>
 {
     private readonly IUnitOfWork _uow;
+    private readonly IPublicationNotifier _notifier;
 
-    public CreateEventCommandHandler(IUnitOfWork uow)
+    public CreateEventCommandHandler(IUnitOfWork uow, IPublicationNotifier notifier)
     {
         _uow = uow;
+        _notifier = notifier;
     }
 
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken cancellationToken)
@@ -91,6 +93,11 @@ public class CreateEventCommandHandler : IRequestHandler<CreateEventCommand, Gui
 
         await _uow.Repository<Event>().AddAsync(ev, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
+
+        // Bildirim tercihleri turu (3 Ara 2026): yayına çıkış KAYDEDİLDİKTEN sonra — tek sahip
+        // `PublicationNotifier` (görünürlük + "bir kez" kuralı orada).
+        if (request.AutoApprove)
+            await _notifier.NotifyEventAsync(ev.Id, cancellationToken);
 
         return ev.Id;
     }

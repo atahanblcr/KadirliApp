@@ -218,7 +218,10 @@ void main() {
     testWidgets('AÇIK: bağlantı çizilir ve telefon ekranı açılır', (tester) async {
       await pumpApp(tester, adapter: routedAdapter(homeStubs()), phoneLoginEnabled: true);
 
-      expect(find.text(LoginScreen.phoneLinkLabel), findsOneWidget);
+      // Bağlantı listenin altında (Google · e-posta · yasal metinler sonrası) → önce kaydır.
+      final link = find.text(LoginScreen.phoneLinkLabel);
+      await tester.scrollUntilVisible(link, 200);
+      expect(link, findsOneWidget);
       await openPhoneLogin(tester);
       expect(find.text('Kod Gönder'), findsOneWidget);
     });

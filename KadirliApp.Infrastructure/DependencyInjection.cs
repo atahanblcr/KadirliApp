@@ -98,6 +98,13 @@ public static class DependencyInjection
                 .GetValue(Application.Features.Auth.PhoneLoginSettings.ConfigKey, false)
         });
 
+        // 3 Ara 2026 — e-posta + kod ile giriş bayrağı. Aynı desen; varsayılan KAPALI.
+        services.AddSingleton(sp => new Application.Features.Auth.EmailLoginSettings
+        {
+            Enabled = sp.GetRequiredService<IConfiguration>()
+                .GetValue(Application.Features.Auth.EmailLoginSettings.ConfigKey, false)
+        });
+
         // Faz 12.1 — hata günlüğü yazıcısı. Tek örnek iki rolü birden üstlenir: istek
         // yolundaki IErrorLogSink (kuyruğa bırakır) ve arka plandaki BackgroundService
         // (kuyruğu boşaltır). ⚠️ Üçü de AYNI örneği çözmeli — ayrı örnekler olsaydı
@@ -110,6 +117,7 @@ public static class DependencyInjection
             ConnectionMultiplexer.Connect(
                 sp.GetRequiredService<IConfiguration>().GetConnectionString("Redis") ?? "localhost:6379"));
         services.AddScoped<IOtpService, RedisOtpService>();
+        services.AddScoped<IEmailOtpService, RedisEmailOtpService>();
         // Faz 10.2: refresh token rotasyonu/logout iptal listesi (jti → Redis, TTL'li)
         services.AddSingleton<ITokenBlacklistService, RedisTokenBlacklistService>();
 

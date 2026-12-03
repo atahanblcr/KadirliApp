@@ -53,6 +53,22 @@ class AuthRepository {
     return SocialLoginResult.fromJson(Map<String, dynamic>.from(data));
   }
 
+  /// E-posta + kod, adım 1 (3 Ara 2026) — `POST /v1/auth/email/request`.
+  /// Yanıt telefon OTP'siyle aynı şekilde (`expiresIn` · `retryAfter` · dev'de `otp`).
+  Future<OtpChallenge> requestEmailCode(String email) async {
+    final data = await _api.post('/v1/auth/email/request', body: {'email': email});
+    if (data is! Map) throw ApiException.unexpectedResponse(cause: data);
+    return OtpChallenge.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  /// Adım 2 — `POST /v1/auth/email/verify`. Yanıt `auth/social` ile **birebir**:
+  /// yeni kullanıcıda `socialToken` (kayıt aynı `register` yolundan), kayıtlıda jeton çifti.
+  Future<SocialLoginResult> verifyEmailCode({required String email, required String code}) async {
+    final data = await _api.post('/v1/auth/email/verify', body: {'email': email, 'code': code});
+    if (data is! Map) throw ApiException.unexpectedResponse(cause: data);
+    return SocialLoginResult.fromJson(Map<String, dynamic>.from(data));
+  }
+
   /// Kaydı tamamlar (yeni kullanıcı). `age` boş bırakılabilir.
   ///
   /// Y18/Y19: kayıt jetonu **ya** telefon akışının [tempToken]'ı **ya** sosyal

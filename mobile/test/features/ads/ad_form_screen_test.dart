@@ -555,7 +555,7 @@ void main() {
 
     final container = await pumpApp(
       tester,
-      prefs: const {'auth.guestChoice': true},
+      signedIn: true,
       adapter: routedAdapter(homeStubs()),
     );
     container.read(routerProvider).go('/ilan-ver');

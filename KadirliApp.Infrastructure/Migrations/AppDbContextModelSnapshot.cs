@@ -3479,6 +3479,11 @@ namespace KadirliApp.Infrastructure.Migrations
                         .HasDatabaseName("ix_push_campaigns_news_source_id_unique")
                         .HasFilter("source = 'news' AND source_id IS NOT NULL");
 
+                    b.HasIndex(new[] { "Source", "SourceId" }, "PublicationSourceUnique")
+                        .IsUnique()
+                        .HasDatabaseName("ix_push_campaigns_publication_source_id_unique")
+                        .HasFilter("source IN ('campaign', 'death', 'event') AND source_id IS NOT NULL");
+
                     b.ToTable("push_campaigns", (string)null);
                 });
 

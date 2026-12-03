@@ -31,17 +31,20 @@ public sealed class SocialLoginCommandHandler : IRequestHandler<SocialLoginComma
     private readonly IJwtProvider _jwtProvider;
     private readonly IUnitOfWork _uow;
     private readonly ILoginAttemptRecorder _loginAttempts;
+    private readonly IdentitySignIn _signIn;
 
     public SocialLoginCommandHandler(
         ISocialTokenVerifier verifier,
         IJwtProvider jwtProvider,
         IUnitOfWork uow,
-        ILoginAttemptRecorder loginAttempts)
+        ILoginAttemptRecorder loginAttempts,
+        IdentitySignIn signIn)
     {
         _verifier = verifier;
         _jwtProvider = jwtProvider;
         _uow = uow;
         _loginAttempts = loginAttempts;
+        _signIn = signIn;
     }
 
     public async Task<SocialLoginResult> Handle(SocialLoginCommand request, CancellationToken cancellationToken)
@@ -68,76 +71,10 @@ public sealed class SocialLoginCommandHandler : IRequestHandler<SocialLoginComma
             throw new UnauthorizedException("Sosyal giriş doğrulanamadı. Lütfen tekrar deneyin.");
         }
 
-        var identities = _uow.Repository<UserIdentity>();
-        var link = await identities.Query(tracking: true)
-            .FirstOrDefaultAsync(
-                x => x.Provider == identity.Provider && x.ProviderUserId == identity.ProviderUserId,
-                cancellationToken);
-
-        if (link is null)
-        {
-            // Yeni kullanıcı: hesap YOK. Telefon + OTP akışı burada başlar.
-            // 🔴 Bu dal BAŞARILI bir doğrulamadır (jeton geçerliydi), yalnız hesap yok —
-            // "başarısız" saymak yeni kullanıcı akışını sürekli şüpheli gösterirdi
-            // (VerifyOtpCommandHandler'daki aynı karar).
-            await RecordAsync(SocialIdentifierFor(identity), null, succeeded: true, null, cancellationToken);
-
-            return SocialLoginResult.NewUser(
-                _jwtProvider.GenerateSocialTempToken(identity),
-                new SocialPrefill(identity.Provider, identity.Email, identity.DisplayName));
-        }
-
-        // ⚠️ IgnoreQueryFilters: silinmiş hesabı "yok" saymak, kullanıcıyı kayıt akışına
-        // sokup telefon benzersizliğinde 500'e düşürürdü (verify-otp'deki aynı koruma).
-        var user = await _uow.Repository<User>().Query(tracking: true).IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x => x.Id == link.UserId, cancellationToken);
-
-        if (user is null || user.DeletedAt != null)
-        {
-            // Buraya normalde düşülmez: hesap silinirken kimlik satırları da silinir
-            // (DeleteMyAccountCommand). Düşülüyorsa veri tutarsızlığı var — kullanıcıyı
-            // yeni kayıt akışına sokmak yerine durumu SÖYLERİZ.
-            await RecordAsync(SocialIdentifierFor(identity), user?.Id, succeeded: false,
-                LoginFailureReasons.Banned, cancellationToken);
-            throw new ForbiddenException("Bu hesap silinmiş. Destek ile iletişime geçin.");
-        }
-
-        if (user.IsBanned)
-        {
-            // 🔴 Ban sosyal girişte de geçerli. Ayrı bir kapı olsaydı banlanan kullanıcı
-            // "Google ile giriş"e basıp içeri girerdi ve moderasyon kararı sessizce delinirdi.
-            await RecordAsync(SocialIdentifierFor(identity), user.Id, succeeded: false,
-                LoginFailureReasons.Banned, cancellationToken);
-            throw new ForbiddenException("Hesabınız engellenmiştir.");
-        }
-
-        if (!user.IsActive)
-        {
-            await RecordAsync(SocialIdentifierFor(identity), user.Id, succeeded: false,
-                LoginFailureReasons.Inactive, cancellationToken);
-            throw new ForbiddenException("Hesabınız pasif durumdadır.");
-        }
-
-        // Sağlayıcıdaki güncel bilgiyi tazele: e-posta/ad değişmiş olabilir ve panelde
-        // bayat bir e-posta göstermek, hiç göstermemekten kötüdür.
-        link.Email = identity.Email;
-        link.EmailVerified = identity.EmailVerified;
-        link.DisplayName = identity.DisplayName;
-        link.LastUsedAt = DateTime.UtcNow;
-        await _uow.SaveChangesAsync(cancellationToken);
-
-        await RecordAsync(SocialIdentifierFor(identity), user.Id, succeeded: true, null, cancellationToken);
-
-        return SocialLoginResult.ExistingUser(
-            _jwtProvider.GenerateTokens(user.Id, user.Role.ToRoleString(), user.Phone));
+        // 3 Ara 2026: doğrulanmış kimlikten oturuma giden yol `IdentitySignIn`'e taşındı —
+        // e-posta + kod girişi AYNI yolu kullanır (yasak/pasif/silinmiş denetimleri ayrışamaz).
+        return await _signIn.SignInAsync(identity, LoginChannels.Social, cancellationToken);
     }
-
-    /// <summary>
-    /// Giriş denemesi kaydındaki ham kimlik. <b>Telefon değil</b> — sosyal girişte telefon
-    /// hiç geçmiyor; maskeleyici bunu kullanıcı adı gibi maskeler (<c>goo***</c>).
-    /// </summary>
-    private static string SocialIdentifierFor(SocialIdentityPayload identity)
-        => $"{identity.Provider}:{identity.ProviderUserId}";
 
     /// <summary>
     /// ⚠️ <c>IsPanelUser: false</c> — R3 ("hiç görülmemiş IP") mobil şebekede her gün yanar;

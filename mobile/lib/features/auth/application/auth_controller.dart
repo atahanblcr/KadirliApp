@@ -50,7 +50,10 @@ class AuthNoticeController extends Notifier<String?> {
 class AuthController extends Notifier<AuthState> {
   /// Kullanıcı "misafir olarak devam et" dediyse bir daha giriş ekranıyla
   /// karşılaşmaz (açılış doğrudan Ana Sayfa).
-  static const _guestPrefsKey = 'auth.guestChoice';
+  /// 🔴 KARAR 3 (3 Ara 2026): misafir modu kalktı. Anahtar yalnız **eski
+  /// geliştirme kurulumlarında** kalmış olabilir; açılışta silinir ki depoda
+  /// anlamsız bir durum yaşamasın. Okuyan tek satır yoktur.
+  static const legacyGuestPrefsKey = 'auth.guestChoice';
 
   /// Son bilinen profil — çevrimdışı açılışta oturumun düşmüş görünmemesi ve
   /// ilk karede selamlamanın dolu olması için.
@@ -77,9 +80,6 @@ class AuthController extends Notifier<AuthState> {
   AuthRepository get _repository => ref.read(authRepositoryProvider);
   TokenStore get _tokens => ref.read(tokenStoreProvider);
 
-  /// Kullanıcı daha önce "misafir devam" dedi mi (açılış yönlendirmesi).
-  bool get hasChosenGuest => _prefs.getBool(_guestPrefsKey) ?? false;
-
   // --- Açılış ---
 
   /// Splash ekranının çağırdığı açılış akışı: token var mı → profil taze mi.
@@ -87,6 +87,9 @@ class AuthController extends Notifier<AuthState> {
   /// Sıra önemli: önbellekteki profille **hemen** oturumu açar (beyaz ekran /
   /// giriş ekranı yanıp sönmesi olmaz), ardından sunucudan tazeler.
   Future<void> bootstrap() async {
+    if (_prefs.containsKey(legacyGuestPrefsKey)) {
+      unawaited(_prefs.remove(legacyGuestPrefsKey));
+    }
     if (!await _tokens.hasSession()) {
       unawaited(_clearCachedUser());
       state = const AuthState.anonymous();
@@ -150,7 +153,11 @@ class AuthController extends Notifier<AuthState> {
       if (socialToken == null || socialToken.isEmpty) {
         throw ApiException.unexpectedResponse(cause: 'socialToken boş geldi');
       }
-      state = AuthState.registering(socialToken: socialToken, email: result.prefill?.email);
+      state = AuthState.registering(
+        socialToken: socialToken,
+        email: result.prefill?.email,
+        provider: result.prefill?.provider,
+      );
       return;
     }
 
@@ -194,20 +201,13 @@ class AuthController extends Notifier<AuthState> {
   /// Sunucu hatası çıkışı engellemez (kullanıcı yine çıkmış olmalı).
   Future<void> logout() => _endSession(revokeOnServer: true);
 
-  /// Misafir olarak devam — bir daha açılışta giriş ekranı gösterilmez.
-  Future<void> continueAsGuest() async {
-    state = const AuthState.anonymous();
-    await _prefs.setBool(_guestPrefsKey, true);
-  }
 
   /// Hesap silindikten sonra (11.5) yerel oturumu kapatır.
   ///
   /// Sunucu tarafı iş `DELETE /v1/users/me` ile bitti (refresh iptal + hesap
   /// anonimleştirildi) → burada `logout` çağrılmaz, yalnız yerel temizlik
-  /// yapılır. "Misafir devam" tercihi de sıfırlanır: kullanıcı Giriş ekranına
-  /// döner, sessizce misafir moduna düşmez.
+  /// yapılır; kullanıcı Giriş ekranına döner (misafir modu yok — KARAR 3).
   Future<void> completeAccountDeletion() async {
-    await _prefs.remove(_guestPrefsKey);
     await _tokens.clear();
     unawaited(_clearCachedUser());
     state = const AuthState.anonymous();
@@ -262,8 +262,7 @@ class AuthController extends Notifier<AuthState> {
       }
       // Bilinçli çıkışta "misafir devam" tercihi de sıfırlanır → kullanıcı
       // Giriş ekranına döner (router kuralı), sessizce misafire düşmez.
-      await _prefs.remove(_guestPrefsKey);
-    }
+      }
     await _tokens.clear();
     await _clearCachedUser();
     state = const AuthState.anonymous();

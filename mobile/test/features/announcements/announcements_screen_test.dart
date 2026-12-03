@@ -7,7 +7,6 @@ import '../../helpers/pump_app.dart';
 
 /// Duyurular listesi + detayı (11.6), gerçek router ve interceptor zinciriyle.
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   Map<String, dynamic> item(
     String id, {
@@ -70,7 +69,7 @@ void main() {
     String location = '/duyurular',
   }) async {
     final adapter = routedAdapter({...homeStubs(), ...routes});
-    final container = await pumpApp(tester, prefs: guest, adapter: adapter);
+    final container = await pumpApp(tester, signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     return adapter;

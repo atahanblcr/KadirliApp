@@ -58,7 +58,7 @@ void main() {
     final container = await pumpApp(
       tester,
       adapter: adapter,
-      prefs: const {'auth.guestChoice': true},
+      signedIn: true,
       tokenStore: signedIn
           ? InMemoryTokenStore(accessToken: 'ACCESS', refreshToken: 'REFRESH')
           : InMemoryTokenStore(),

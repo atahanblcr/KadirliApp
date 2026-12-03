@@ -33,9 +33,7 @@ abstract class NotificationPreferences with _$NotificationPreferences {
   bool valueOf(NotificationTopic topic) => switch (topic) {
     NotificationTopic.announcements => announcements,
     NotificationTopic.deaths => deaths,
-    NotificationTopic.pharmacy => pharmacy,
     NotificationTopic.events => events,
-    NotificationTopic.ads => ads,
     NotificationTopic.campaigns => campaigns,
     NotificationTopic.news => news,
   };
@@ -44,16 +42,22 @@ abstract class NotificationPreferences with _$NotificationPreferences {
       switch (topic) {
         NotificationTopic.announcements => copyWith(announcements: value),
         NotificationTopic.deaths => copyWith(deaths: value),
-        NotificationTopic.pharmacy => copyWith(pharmacy: value),
         NotificationTopic.events => copyWith(events: value),
-        NotificationTopic.ads => copyWith(ads: value),
         NotificationTopic.campaigns => copyWith(campaigns: value),
         NotificationTopic.news => copyWith(news: value),
       };
 }
 
-/// Yedi bildirim anahtarı — `PATCH /v1/users/me/notifications` gövde adlarıyla
-/// birebir (`{"announcements": false}` gibi **kısmi** güncelleme).
+/// Ekranda çizilen bildirim anahtarları — `PATCH /v1/users/me/notifications` gövde
+/// adlarıyla birebir (`{"announcements": false}` gibi **kısmi** güncelleme).
+///
+/// 🔴 **Bildirim tercihleri turu (3 Ara 2026): listede yalnız arkasında GERÇEK bir gönderim
+/// olan anahtar durur.** Eczane ve İlan anahtarları 11.5'ten beri çiziliyordu ama sunucu
+/// o iki konuda hiç bildirim üretmiyordu (ürün kararı: üretmeyecek) → kullanıcıya
+/// tutulmayan bir söz veriyorlardı ve kaldırıldılar. ⚠️ Model alanları (`pharmacy`, `ads`)
+/// **bilerek duruyor**: sunucu DTO'su onları göndermeye devam ediyor (kontrat additive, §5).
+/// Yeni bir anahtar eklemeden önce sunucuda `PushPreferenceTopics`'te karşılığının
+/// olduğunu doğrula — yoksa aynı hata geri gelir.
 ///
 /// Ekran bu listeden üretilir: yeni bir tercih eklenirse tek satır yeter
 /// (11.4'teki `kAppModules` deseninin küçüğü).
@@ -79,23 +83,11 @@ enum NotificationTopic {
     description: 'Yeni vefat ve cenaze bilgileri',
     icon: Icons.local_florist_outlined,
   ),
-  pharmacy(
-    key: 'pharmacy',
-    label: 'Nöbetçi eczane',
-    description: 'Günün nöbetçi eczanesi hatırlatması',
-    icon: Icons.local_pharmacy_outlined,
-  ),
   events(
     key: 'events',
     label: 'Etkinlikler',
     description: 'Yaklaşan etkinlik ve organizasyonlar',
     icon: Icons.celebration_outlined,
-  ),
-  ads(
-    key: 'ads',
-    label: 'İlanlar',
-    description: 'İlanlarınızla ilgili gelişmeler',
-    icon: Icons.sell_outlined,
   ),
   campaigns(
     key: 'campaigns',

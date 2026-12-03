@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kadirli_app/app.dart';
 import 'package:kadirli_app/core/network/network.dart';
 import 'package:kadirli_app/core/preferences/app_preferences.dart';
+import 'package:kadirli_app/features/auth/application/email_login_controller.dart';
 import 'package:kadirli_app/features/auth/application/social_sign_in_controller.dart';
 import 'package:kadirli_app/features/auth/data/social_sign_in_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/fake_http_adapter.dart';
 import 'fake_social_gateway.dart';
+import 'profile_fixtures.dart';
 
 /// Testlerde gerçek uygulamayı (router + tema + ağ zinciri) ayağa kaldırır.
 ///
@@ -29,10 +31,24 @@ Future<ProviderContainer> pumpApp(
   // Y19: varsayılan AÇIK — dev derlemenin davranışı ve telefon akışını süren
   // eski testler bunu varsayıyor. Prod davranışı `false` ile ölçülür.
   bool phoneLoginEnabled = true,
+  // 3 Ara 2026: e-posta + kod girişi — dev derlemenin varsayılanı gibi AÇIK.
+  bool emailLoginEnabled = true,
+  // 🔴 KARAR 3 (3 Ara 2026): misafir modu yok — oturumsuz kullanıcı yalnız
+  // Giriş'i görür. Ekran testlerinin eskiden `auth.guestChoice` ile yaptığı
+  // "kabuğa gir" işini artık bu bayrak yapar: oturum jetonu + `GET
+  // /v1/users/me` (testin kendi rotası 404 dönerse varsayılan profil).
+  bool signedIn = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final preferences = await SharedPreferences.getInstance();
-  final store = tokenStore ?? InMemoryTokenStore();
+  final store =
+      tokenStore ??
+      (signedIn
+          ? InMemoryTokenStore(accessToken: 'A', refreshToken: 'R')
+          : InMemoryTokenStore());
+  final effectiveAdapter = signedIn
+      ? withSignedInProfile(adapter ?? routedAdapter({}))
+      : adapter;
 
   final container = ProviderContainer(
     overrides: [
@@ -43,13 +59,14 @@ Future<ProviderContainer> pumpApp(
         socialGateway ?? FakeSocialSignInGateway(),
       ),
       phoneLoginEnabledProvider.overrideWithValue(phoneLoginEnabled),
-      if (adapter != null)
+      emailLoginEnabledProvider.overrideWithValue(emailLoginEnabled),
+      if (effectiveAdapter != null)
         dioProvider.overrideWith(
           (ref) => DioClient.create(
             tokenStore: ref.watch(tokenStoreProvider),
             onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).signal(),
             baseUrl: testBaseUrl,
-            adapter: adapter,
+            adapter: effectiveAdapter,
           ),
         ),
     ],
@@ -68,7 +85,16 @@ Future<ProviderContainer> pumpApp(
 
 /// Giriş ekranından telefon girişine geçer (Y19 — telefon artık ikincil yol).
 Future<void> openPhoneLogin(WidgetTester tester) async {
-  await tester.tap(find.text('Telefon numarasıyla giriş (geliştirme)'));
+  // KARAR 3: Giriş ekranının altına yasal bağlantı + Y9 ibaresi eklendi →
+  // bağlantı küçük ekranda görünür alanın dışında kalabilir.
+  final link = find.text('Telefon numarasıyla giriş (geliştirme)');
+  // `scrollUntilVisible` yetmez: ListView'ın önbellek alanında kurulmuş
+  // (ama ekran dışı) widget'ı "görünür" sayıyor → `ensureVisible`.
+  // Önce ağaca girene kadar kaydır (tembel liste), sonra gerçekten ekrana getir.
+  await tester.scrollUntilVisible(link, 200);
+  await tester.ensureVisible(link);
+  await tester.pumpAndSettle();
+  await tester.tap(link);
   await tester.pumpAndSettle();
 }
 
@@ -231,6 +257,21 @@ Map<String, dynamic> legalDocumentBody({
   'effectiveFrom': '2026-08-01T00:00:00Z',
   'requiresReconsent': requiresReconsent,
 };
+
+/// Testin adaptörünü sarar: `GET /v1/users/me` testte tanımlı değilse
+/// varsayılan profili döner (KARAR 3 — ekran testleri oturum açık koşar).
+/// İstekler yine **testin kendi** adaptörüne kaydedilir (`requests` sayımı bozulmaz).
+FakeHttpAdapter withSignedInProfile(FakeHttpAdapter inner) {
+  return FakeHttpAdapter((options) async {
+    final response = await inner.fetch(options, null, null);
+    if (options.path == '/v1/users/me' &&
+        options.method == 'GET' &&
+        response.statusCode == 404) {
+      return jsonResponse(successEnvelope(profileBody()));
+    }
+    return response;
+  });
+}
 
 /// Sahte yanıt üreticisi: yol → gövde eşlemesi.
 FakeHttpAdapter routedAdapter(

@@ -144,22 +144,9 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
           ),
           AppSpacing.gapMd,
 
-          AppButton.ghost(
-            label: 'Misafir olarak devam et',
-            expand: true,
-            onPressed: flow.isBusy
-                ? null
-                : () async {
-                    await ref.read(authControllerProvider.notifier).continueAsGuest();
-                    if (context.mounted) context.go(AppRoutes.home);
-                  },
-          ),
-          AppSpacing.gapLg,
-
           Text(
-            'Duyuruları, nöbetçi eczaneyi ve ilanları girmeden de '
-            'görebilirsiniz. Giriş yalnız ilan verme, favori ve bildirim gibi '
-            'kişisel işlemler için gerekir.',
+            'Uygulamayı kullanmak için giriş yapmanız gerekir. Böylece '
+            'mahallenize özel kesinti ve duyuru bildirimlerini kaçırmazsınız.',
             style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
             textAlign: TextAlign.center,
           ),

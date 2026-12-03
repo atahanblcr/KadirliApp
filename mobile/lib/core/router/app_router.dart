@@ -15,9 +15,11 @@ import '../../features/campaigns/presentation/campaigns_screen.dart';
 import '../../features/complaints/presentation/complaint_form_screen.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/auth/application/otp_flow_controller.dart';
+import '../../features/auth/application/email_login_controller.dart';
 import '../../features/auth/application/social_sign_in_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_verify_screen.dart';
+import '../../features/auth/presentation/email_login_screen.dart';
 import '../../features/auth/presentation/phone_login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
@@ -165,6 +167,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'telefon',
             name: 'phoneLogin',
             builder: (context, state) => const PhoneLoginScreen(),
+          ),
+          // 3 Ara 2026: e-posta + kod — tek ekran iki adım (yalnız bayrak açıkken).
+          GoRoute(
+            path: 'eposta',
+            name: 'emailLogin',
+            builder: (context, state) => const EmailLoginScreen(),
           ),
           // Alt rota: /giris/kod — kod ekranı telefon adımının devamı.
           GoRoute(
@@ -499,26 +507,30 @@ String? _redirect(Ref ref, String location) {
   if (AppRoutes.phoneFlow.contains(location) && !ref.read(phoneLoginEnabledProvider)) {
     return AppRoutes.login;
   }
+  // 3 Ara 2026: e-posta girişi de bayrak kapalıyken KAPALI (aynı gerekçe).
+  if (location == AppRoutes.emailLogin && !ref.read(emailLoginEnabledProvider)) {
+    return AppRoutes.login;
+  }
   // Kayıt ekranı yalnız kayıt akışında anlamlı.
   if (location == AppRoutes.register) return AppRoutes.login;
   // Kod ekranına doğrudan gelinemez (kod gönderilmemişse telefon adımına dön).
   if (location == AppRoutes.otpVerify && !ref.read(otpFlowProvider).codeSent) {
     return AppRoutes.login;
   }
-  if (AppRoutes.requiresAuth(location)) return AppRoutes.login;
-
-  // Giriş önerisi: "misafir olarak devam" demeyen kullanıcı Ana Sayfa'da
-  // tutulmaz. Bu kural iki durumu birlikte çözer: **ilk açılış** ve **çıkış
-  // sonrası** (çıkışta misafir tercihi de sıfırlanır) → ikisinde de Giriş gelir.
+  // 🔴 KARAR 3 (kullanıcı, 3 Ara 2026) — MİSAFİR GEZİNME YOK. Oturumsuz kullanıcı
+  // yalnız giriş akışını ve hukuki metinleri görür; geri kalan HER adres Giriş'e
+  // döner. Liste bir İZİN listesidir (yasak listesi değil): yarın eklenen bir
+  // ekran unutulursa kapalı doğar, açık değil.
   //
-  // ⚠️ Yalnız Ana Sayfa'ya bakılır: misafir tercihini yapmamış kullanıcı zaten
-  // sekmelere ulaşamadan Giriş'e düşer; diğer sekmeler kendi içlerinde davet
-  // gösterir (bkz. `AppRoutes.protectedPrefixes` notu).
-  if (!ref.read(authControllerProvider.notifier).hasChosenGuest &&
-      (location == AppRoutes.splash || location == AppRoutes.home)) {
-    return AppRoutes.login;
+  // Gerekçe: misafir hiçbir zaman bildirim alamıyordu (alıcılar `users`
+  // tablosundan seçilir, FCM jetonu girişten sonra kaydedilir) → kesinti
+  // bildirimi şehrin bir kısmına sessizce hiç gitmezdi. Hukuki metinler açık
+  // kalmak ZORUNDA: kayıt akışındaki "oku" bağlantısı onlara gider (12.17).
+  if (location == AppRoutes.login ||
+      location == AppRoutes.emailLogin ||
+      AppRoutes.phoneFlow.contains(location) ||
+      AppRoutes.isLegalReading(location)) {
+    return null;
   }
-
-  if (location == AppRoutes.splash) return AppRoutes.home;
-  return null;
+  return AppRoutes.login;
 }

@@ -194,6 +194,9 @@ services:
       Auth__Phone__Enabled: ${AUTH_PHONE_ENABLED:-false}
       Auth__Social__Enabled: ${AUTH_SOCIAL_ENABLED:-true}
       Auth__Social__Google__ClientIds__0: ${GOOGLE_WEB_CLIENT_ID}
+      # 3 Ara 2026 — e-posta + kod ile giriş. Açılırsa gerçek SMTP (EMAIL_PROVIDER=Smtp) şart;
+      # yoksa guard açılışı durdurur. Alan adında SPF/DKIM olmadan kodlar spam'e düşer.
+      Auth__Email__Enabled: ${AUTH_EMAIL_ENABLED:-false}
       # Y8 (Gün 4): /hesap-silme sayfasındaki silme talebi adresi — boşsa guard açılışı durdurur.
       PublicPages__SupportEmail: ${SUPPORT_EMAIL}
       Hangfire__Dashboard__Username: ${HANGFIRE_USER}

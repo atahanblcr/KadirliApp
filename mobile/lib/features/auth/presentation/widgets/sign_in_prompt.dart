@@ -12,6 +12,12 @@ import '../../../../core/widgets/widgets.dart';
 /// sert yönlendirmeyle kabuktan atmak yerine sekmenin içinde davet gösteriyoruz:
 /// alt sekme çubuğu yerinde kalır, kullanıcı "vazgeç" diyebilir ve 11.3'ün
 /// "misafir gezinme birinci sınıf" kararı bozulmaz (MOBILE_UX_PLAN §7).
+///
+/// ⚠️ **KARAR 3 (3 Ara 2026) ile misafir modu kalktı:** router oturumsuz
+/// kullanıcıyı kabuğa hiç sokmaz. Bu davet artık yalnız oturumun düştüğü kısa
+/// geçişte (jeton reddedildi → yönlendirme bir sonraki karede) görünebilir;
+/// bilinçli olarak silinmedi — o karede boş ya da hatalı bir ekran yerine
+/// anlamlı bir cümle çizer.
 class SignInPrompt extends StatelessWidget {
   const SignInPrompt({
     super.key,

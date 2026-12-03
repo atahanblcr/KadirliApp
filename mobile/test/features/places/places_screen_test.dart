@@ -11,7 +11,6 @@ import '../../helpers/pump_app.dart';
 
 /// Gezilecek yerler: liste + kategori filtresi + detay (11.11).
 void main() {
-  const guest = {'auth.guestChoice': true};
 
   const categories = [
     {'id': 'cat-doga', 'name': 'Doğa & Yayla', 'slug': 'doga-yayla'},
@@ -84,7 +83,7 @@ void main() {
       ),
       ...routes,
     });
-    final container = await pumpApp(tester, prefs: guest, adapter: adapter);
+    final container = await pumpApp(tester, signedIn: true, adapter: adapter);
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     return adapter;
