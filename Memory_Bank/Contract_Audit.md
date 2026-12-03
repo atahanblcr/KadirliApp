@@ -550,6 +550,15 @@ Bozma turu: 91 **2/2**, 92 **8/8**, 93 **7/7**, DataProtection **3/3** kırmız�
 | 98 | E-posta + kod: biçimlendirme tek sahipte, oturum/kayıt Google'la **aynı** tek yoldan (`IdentitySignIn`), kod çekirdeği telefonla ortak, bayrak kapalıyken fail-closed, Production'da Dev posta / DevMode **açılışı durdurur** | **Davranış** + **saf** + **guard iki yönlü** + **istemci iki yönlü** (bayrak) | `Integration/Auth/EmailLoginTests.cs` · `Unit/Application/Auth/EmailAddressesTests.cs` · `Unit/Api/ProductionReadinessGuardTests.cs` · `mobile/test/features/auth/email_login_test.dart` | 🟢 |
 | 99 | Misafir yok: oturumsuz kullanıcı yalnız giriş akışını + hukuki metinleri görür (**izin listesi**); giriş ekranı Y9 ibaresini ve yasal bağlantıyı taşır | **İstemci davranışı, iki yönlü** (10 adres → Giriş **ve** `/yasal` açık) | `mobile/test/features/auth/login_flow_widget_test.dart` · `mobile/test/features/settings/settings_screen_widget_test.dart` | 🟢 |
 | 100 | Bildirim izni yalnız açıklamalı ekranda (`enableNotifications` tek yol); girişte izin istenmez; jeton yalnız oturum varken; tanıtım oturumsuz + görülmemişte, işaretler önce bellek içinde | **İstemci davranışı, iki yönlü** (tanıtım var/yok · izin var/yok · yarışın iki yönü) | `mobile/test/features/{notifications/push_controller_test,notifications/notification_soft_ask_test,onboarding/onboarding_test}.dart` | 🟢 |
+| 101 | Push kuyruğunda kesinti sıranın önünde (öncelik kampanya **kaynağından**, kolon yok); koşu parti parti boşaltır, her partiyi ayrı kaydeder, en az bir parti gönderir, tavan/bütçede durur; pano jetonlu bekleyeni · acili · en eski yaşı · tahmini · duruşu söyler; iş ve pano **aynı** politikayı okur | **Saf (iki yönlü: tavan · duruş)** + **davranış** (gerçek veritabanı, satırlar bilerek uzak geçmişte → FIFO iddiası tesadüfe kalmaz) + **pano davranışı** (fark üzerinden — paylaşılan DB) | `Unit/Application/Notifications/PushQueuePolicyTests.cs` · `Integration/Notifications/PushNotificationsJobTests.cs` · `Integration/Panel/PanelPushQueueTests.cs` + 4 Ara canlı ölçüm (2001 satır, gerçek FCM, 5 parti / 6,5 sn, kesinti ilk partide) | 🟢🟢 |
+
+🐛 **101'in bozma turunda ÖLÇÜM DÜZENEĞİ yalan söyledi (sonuç kabul edilmeden yakalandı):** ilk turda mutasyon 6 (yalnız
+pano sorgusu) iş testlerini, mutasyon 11 (yalnız controller) saf bir birim testini kırdı — imkânsız. Sebep: geri yükleme
+`shutil.copy` yedeğinin zaman damgasını kopyalama anına koyuyordu → geri yüklenen dosya derlenmiş çıktıdan **eski** →
+MSBuild bir önceki mutasyonun ikilisini **bayat** kullandı. Ayrıca bir mutasyon (do/while) yanlış yazılmıştı ve başka bir
+mutasyonun kopyasıydı → asıl hedefi (sıfır bütçe testi) hiç sınanmamıştı. 🔑 **Ders: bozma turunda "beklenmedik test
+kırıldı" bir bulgu değil düzenek hatası olabilir — her mutasyonun yalnız HEDEFİNİ kırdığını doğrula, ve geri yüklemeden
+sonra dosyaya dokun.** Düzeltilmiş tur: 11/11, her biri hedefini kırıyor.
 
 🐛 **94 yazılırken iki kez aynı sınıfa düşüldü — biri üründe, biri testte.** Betik koşuyu `if run_once` ile çağırıyordu
 (bash orada `set -e`'yi kapatır → bozuk yedek "başarılı"); testin kurulum betiği `set -e`'siz yazılmıştı (düşen `psql`,

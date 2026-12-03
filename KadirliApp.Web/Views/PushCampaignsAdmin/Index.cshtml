@@ -14,6 +14,11 @@
     string? search = ViewBag.Search;
     string? sort = ViewBag.Sort;
 
+    var queue = ViewBag.Queue as KadirliApp.Application.Features.PushCampaigns.Queries.PushQueueStatusDto;
+    var oldestMinutes = queue?.OldestPendingAt is { } oldestAt
+        ? (int)Math.Max(0, Math.Floor((DateTime.UtcNow - oldestAt).TotalMinutes))
+        : (int?)null;
+
     var hasFilter = selectedSource != null || selectedTarget != null || selectedStatus != null
                     || from != null || to != null || !string.IsNullOrWhiteSpace(search);
 }
@@ -35,6 +40,36 @@
         <partial name="_ExportCsvButton" />
     </div>
 </div>
+
+@* 12.24c — kuyruk derinliği. "Kuyrukta" tek başına 40 dakikalık bir bekleyişi gizliyordu. *@
+@if (queue is not null)
+{
+    <div id="push-queue" data-pending="@queue.Pending" data-urgent="@queue.UrgentPending" data-stalled="@(queue.IsStalled ? "true" : "false")"
+         class="mb-6 rounded-lg border p-4 text-sm @(queue.IsStalled ? "border-red-200 bg-red-50" : queue.UrgentPending > 0 ? "border-amber-200 bg-amber-50" : "border-gray-200 bg-white")">
+        @if (queue.Pending == 0)
+        {
+            <p class="text-gray-700"><i class="fas fa-check-circle text-green-700"></i> <strong>Gönderim kuyruğu boş</strong> — bekleyen push bildirimi yok.</p>
+        }
+        else
+        {
+            <p class="text-gray-800">
+                <i class="fas fa-layer-group"></i>
+                <strong>Gönderim kuyruğunda @queue.Pending bildirim bekliyor</strong>@if (queue.UrgentPending > 0) {<text> — <strong class="text-amber-800">@queue.UrgentPending tanesi acil</strong> (elektrik kesintisi; sıranın önünde gider)</text>}.
+            </p>
+            <p class="mt-1 text-gray-600">
+                Tahmini boşalma: <strong>~@queue.EstimatedDrainMinutes dk</strong> (dakikada en fazla @queue.PerMinuteCapacity gönderim)@if (oldestMinutes is not null) {<text> · en eski bildirim <strong>@oldestMinutes dakikadır</strong> bekliyor</text>}.
+            </p>
+            @if (queue.IsStalled)
+            {
+                <p class="mt-2 text-red-800">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Kuyruk ilerlemiyor.</strong> En eski bildirim tahmini süreden çok daha uzun süredir bekliyor:
+                    gönderim işi çalışmıyor ya da FCM yapılandırılmamış olabilir (API günlüğüne bakın).
+                </p>
+            }
+        }
+    </div>
+}
 
 <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
     <form asp-action="Index" method="get" class="p-4 border-b border-gray-200 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

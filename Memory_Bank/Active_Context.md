@@ -1,5 +1,26 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: 12.24c push kuyruğu + openapi kilidi (4 Aralık 2026)
+>
+> **İstek:** `CLAUDE.md` + `Active_Context.md` üstü + panodaki `⏭️ SONRAKİ OTURUMUN PLANI` → adımları sırayla (testli + bozma
+> turlu) → doküman + commit + push. **İki adım da kapandı.**
+>
+> - **12.24c:** kesinti bildirimi sıranın önünde (öncelik kampanya **kaynağından**, kolon yok) · koşu kuyruğu parti parti boşaltır
+>   (her parti yeniden sorgulanır ve ayrı kaydedilir; en az bir parti; 40 parti / 45 sn tavan → dakikada en fazla 20.000) · panoda
+>   kuyruk kartı (jetonlu bekleyen · acil · en eski yaş · tahmin · "ilerlemiyor"). Tek sahip `PushQueuePolicy` (iş + pano).
+>   🔬 Kısmi indeks ölçüldü, **eklenmedi** (17,5 → 9,4 ms, 1 M + 20 k satır). Canlı: 2001 satır, gerçek FCM, 5 parti / 6,5 sn, kesinti
+>   ilk partide; tahmin "en iyi durum" (ölçülen gerçek hız dakikada ~17.000).
+> - **openapi:** iki `auth/email/*` ucu + iki şema eksikti → yenilendi; **`OpenApiDocTests`** artık canlı Swagger üretecine karşı
+>   kilitli (bozma 2/2 kırmızı, yalnız girinti farkı yeşil).
+> - 🐛 Bozma turunun düzeneği **bayat ikili** kullandı (geri yüklenen dosyanın damgası eski) → "imkânsız" kırmızılardan yakalandı,
+>   düzeltilip baştan koşuldu **11/11**. Panelde bir metin kusuru ("10 dk**dır**") canlıda görülüp düzeltildi.
+> - Görünmez sözleşme **100 → 101**.
+>
+> **Sıradaki → `Progress.md` panosunun EN ÜSTÜNDEKİ `⏭️ SONRAKİ OTURUMUN PLANI`:** 1) 12.24e kalıntılar · 2) ileri tarihli kampanya
+> başlarken bildirim. Ayrıntı: `Progress.md` → `# ✅ 4 ARA TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: karşılama ekranları + açıklamalı bildirim izni (3 Aralık 2026, dördüncü oturum)
 >
 > **İstek:** ayağa kaldır → dokümanları + panodaki `⏭️ SONRAKİ OTURUMUN PLANI`'nı oku → adımları sırayla (testli + bozma turlu)

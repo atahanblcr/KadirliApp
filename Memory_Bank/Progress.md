@@ -6,7 +6,12 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 
 ## 🚦 AÇIK MADDELER PANOSU — *tek bakışta ne kaldı*
 
-> **Son doğrulama: 3 Aralık 2026 (dördüncü oturum) — 🛠️ karşılama ekranları (`/tanitim`) + açıklamalı bildirim izni KAPANDI.**
+> **Son doğrulama: 4 Aralık 2026 — 🛠️ 12.24c push kuyruğu KAPANDI + `docs/openapi.json` yenilendi ve artık KİLİTLİ.**
+> Teslim raporu → `# ✅ 4 ARA TESLİM` (dosyanın sonu). Kesinti bildirimi sıranın önünde, koşu kuyruğu parti parti boşaltıyor
+> (dakikada 500 → en fazla 20.000), panoda kuyruk derinliği + "ilerlemiyor" uyarısı. 🐛 Bozma turunun **ölçüm düzeneği** yalan
+> söyledi (bayat ikili) — sonuç kabul edilmeden yakalandı. openapi.json'ın iki uç geride olduğunu artık bir test söylüyor.
+>
+> *(önceki doğrulama:)* **3 Aralık 2026 (dördüncü oturum) — 🛠️ karşılama ekranları (`/tanitim`) + açıklamalı bildirim izni KAPANDI.**
 > Teslim raporu → `# ✅ 3 ARA (4. OTURUM) TESLİM` (dosyanın sonu). 🐛 Üç gerçek hata: şeritten izin verenin jetonu hiç gitmiyordu ·
 > tanıtımın bildirim sayfası açılış yarışında atlanabiliyordu · canlı emülatörde oturumsuz `fcm-token` → 401.
 >
@@ -56,22 +61,24 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 > ⚠️ Bu panoyu hiçbir test denetlemiyor (bilinçli karar — bkz. *"Progress.md doc-test'e
 > bağlanmayacak"*). Tek güvence, kapatan kişinin satırı **silmesi**.
 
-### ⏭️ SONRAKİ OTURUMUN PLANI *(3 Ara 2026, 4. oturumda yenilendi — yeni oturum DOĞRUDAN buradan başlar)*
+### ⏭️ SONRAKİ OTURUMUN PLANI *(4 Ara 2026'da yenilendi — yeni oturum DOĞRUDAN buradan başlar)*
 
 > **Açılış kalıbı:** ayağa kaldır (`docker compose up -d` · API · panel · emülatör `Pixel_9` + `flutter run`) → `CLAUDE.md` +
 > bu pano + `Active_Context.md`'nin en üst bölümü (tam `Progress.md` okumaya GEREK YOK; yalnız bu bölüm ve
-> `# ✅ 3 ARA (4. OTURUM) TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
-> ✅ Önceki planın Adım 1 (karşılama ekranları) ve Adım 2 (açıklamalı bildirim izni) **kapandı** — teslim raporu dosyanın sonunda.
+> `# ✅ 4 ARA TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
+> ✅ Önceki planın Adım 1 (12.24c push kuyruğu) ve Adım 2 (openapi yenileme) **kapandı** — teslim raporu dosyanın sonunda.
+> 🔑 **Kod tarafında Play iç testine kadar açık 🔴/🟠 yok** — kalan kod kalemlerinin hepsi ⚪/🟡.
 
-**Adım 1 — 🟠 12.24c push kuyruğu** *(A satırındaki ölçümler hazır; ayrıntı `### 12.24c`)*
-- Kesinti bildirimi rutin duyurunun **önüne** geçmeli (öncelik — bugün global FIFO), koşu başına tek parti tavanı (500/dk)
-  gözden geçirilmeli, panoda (`PushCampaignsAdmin`) kuyruk derinliği görünmeli. ⚠️ İkinci bir dispatcher **yazılmaz**
-  (`INotificationDispatcher` tek sahip). Bozma turu: öncelik sırası + tavanın döngüsü + panodaki sayı.
+**Adım 1 — 🟡 12.24e kalıntılar** *(A satırı; küçük, tek oturumun başı)*
+- API kökü `Hello KadirliApp .NET 8 API!` (kimliksiz 200 + İngilizce) → kaldır ya da markalı 404; kilidi panelin 12.20a kilidinin
+  **API karşılığı** olarak yaz (bugün kilit yalnız Web projesini tarıyor). · İki ölü üreteç betiği (`gen_cqrs_phase4.py` ·
+  `generate_domain.py`, 0 referans) → sil. · `CS0114` uyarısı (gerçek tuzak) → düzelt. · Panel doğrulama mesajı İngilizce → Türkçe.
 
-**Adım 2 — ⚪ `docs/openapi.json` yenileme** (3 Ara'da eklenen `auth/email/*` uçları şemada yok).
+**Adım 2 — ⚪ ileri tarihli kampanya başlarken bildirim** (§7 madde 97'nin bilinen sınırı): ileri tarihli kampanya onaylanınca bildirim
+**bilerek** gitmiyor (henüz görünmüyor → boş sayfa) ama başladığı anda da **hiçbir şey** göndermiyor (`PublicationNotifier.IsNotifiable`'ın yorumu). Zamanlanmış iş **yalnız API'de** (§7 madde 91),
+"bir kez" kuralı yine kısmi unique indekste (`PublicationNotifier` genişler — ikinci bir gönderici yazılmaz).
 
-**Sonraki oturumlara kalan (kod):** Y17a **.NET 10 geçişi** (üretim blokajı — ayrı, tam bir oturum) · 12.24e · 12.25 ·
-ileri tarihli kampanya başlarken bildirim (zamanlanmış iş, §7 madde 97'nin bilinen sınırı).
+**Sonraki oturumlara kalan (kod):** Y17a **.NET 10 geçişi** (üretim blokajı — ayrı, tam bir oturum) · 12.25 (karar bekliyor).
 📌 Karşılama ekranlarının bıraktığı tek ürün sorusu (kod değil): tanıtım metinleri ve simgeler **yer tutucu kalitesinde** —
 mağaza ekran görüntüleri çekilmeden önce (Y6'dan sonra) bir gözden geçirme yeter.
 **İnsan işleri (paralel, kod değil):** Y1 alan adı → DNS · sunucu · Play Console hesabı · Y20 OAuth + üç SHA-1 · Y6 gerçek
@@ -148,7 +155,6 @@ mahalle/içerik · hukuki metinler · `0c` madde 10 ve **11** (e-posta girişini
 | 📌 **Hukuki metinlerin gerçek içeriği** (A) | 🟠 kapalı test öncesi — ⚠️ KVKK aydınlatma yükümlülüğü **ilk gerçek kullanıcıyla** başlar | Play gizlilik politikası URL'si istiyor; UGC politikası koşulların **içerik oluşturmadan önce** kabulünü istiyor ve bizde kabul yalnız metin **yayındaysa** soruluyor (12.16: yayında sürümü olmayan belge zorunlu olamaz) → metinler yayınlanmadan bu şart **karşılanmaz**. Hukukçuya verilecek girdiler (koddan): sunucunun **konumu** (yurt dışıysa KVKK standart sözleşme + imzadan sonra **5 iş günü** içinde Kurul'a bildirim) · **Firebase/Google** (FCM + **Google ile giriş** — yurt dışı alıcı; KARAR 1 sonrası hesap kimliği telefon değil **e-posta**) · saklama süreleri (giriş denemesi başarılı 90 / başarısız 180 gün · hata kaydı 30/90 gün · okunmuş bildirim 90 gün) · hesap silmede **kalan** içerik (vefat ilanı/şikayet anonim sahiple kalır; rıza kaydı **kalır** — 12.16) · toplanan alanlar (`0d`) |
 | 🆕 🟠 **TLS / ters vekil** (C) | 🔴 iç test öncesi — ✅ **kodu hazır (3 Ara)** | `caddy` servisi + `deploy/Caddyfile` (Let's Encrypt otomatik), Y4 aynı commit'te çözüldü. Kalan **insan** işi: **Y1** alan adı + DNS A kaydı (`api.`) + sunucuda 80/443 açık. Yerelde `API_DOMAIN=localhost` ile ölçüldü |
 | **Dağıtım HEDEFİ** (C) | 🔴 iç test öncesi (karar) | Karar artık kritik yolda: **alan adı (Y1) + sunucu**. Ölçek: test için 2 vCPU / 4 GB yeter (Postgres + Redis + Seq + 2 uygulama; imajlar 393/399 MB). 🔴 Konum bir **KVKK** kararıdır (yukarıdaki hukuki metin satırı). `ghcr.io` paketi private ise sunucuda `docker login` gerekir (Y17g) |
-| 🟠 **12.24c — push kuyruğu** (A) | ⚪ | Test ölçeğinde (<100 alıcı) **tek koşuda** biter; şehir yayınından önce |
 | 🟡 12.24e · 🟡 12.25 · `/v1/power-outages` penceresi · haber arşivi · `SharedPreferencesAsync` · Progress arşivleme | ⚪ | Testi etkilemez. 12.25 için not: testçinin telefon saati yanlış olabilir → *"Yarın"* etiketi şikayeti gelirse önce **cihaz saati** sorulmalı (31 Ağu olayı) |
 | **12.8 — sosyal giriş (mobil)** (A) | ✅ **Google ayağı kodda (Y19, 3 Ara 2026)** — canlı doğrulama **Y20** | 🍎 Apple ayağı iOS'a geçerken **zorunlu** (App Store 4.8). ⚠️ iOS'ta Google SDK'sı `Info.plist` URL şeması eksikse **yerel olarak çöker** → `GOOGLE_IOS_CLIENT_ID` verilmeden iOS'ta Google girişi hiç başlatılmıyor (`Env.googleIosClientId`) |
 | 🍎 **Apple ekosistemi** (C) | — | Kapsam dışı (hesap yok) |
@@ -244,7 +250,7 @@ mahalle/içerik · hukuki metinler · `0c` madde 10 ve **11** (e-posta girişini
 
 #### 0f — Bilinçli olarak teste ALINMAYANLAR
 
-iOS / Apple (hesap yok) · 12.8 sosyal giriş · 12.24c kuyruk tavanı · `/v1/power-outages` tarih
+iOS / Apple (hesap yok) · 12.8 sosyal giriş · `/v1/power-outages` tarih
 penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB görsel) ·
 `SharedPreferencesAsync` · **.NET 10 geçişi** (Y17a — teste değil **üretime** blokaj) ·
 **telefon doğrulaması / SMS** (KARAR 1 — gerekirse içerik gönderirken bir kerelik; D'deki satır) ·
@@ -256,7 +262,6 @@ penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB gö
 
 | Madde | Nerede | Durum / blokaj |
 |---|---|---|
-| 🟠 **12.24c — Push kuyruğunun tavanı** | `# 🚧 12.24` | Gönderim **500/dk** sert tavanlı (koşu başına tek parti, döngü yok) → 20.000 alıcıda son telefon **40 dk** sonra çalıyor. 🔴 Sıra **global FIFO**, öncelik yok → **elektrik kesintisi** bildirimi rutin duyurunun **arkasına** düşüyor. Panoda kuyruk derinliği **görünmüyor**. *(Yazma tarafı ölçüldü ve bugün sorun değil: 20.012 alıcı → 1,37 sn.)* |
 | 🟡 **12.24e — Kalıntılar** | `# 🚧 12.24` | API kökü `Hello KadirliApp .NET 8 API!` (**kimliksiz 200 + İngilizce**; 12.20 bunu panelde kapattı, kilit **yalnız Web projesini** tarıyor) · **1.199 satır ölü üreteç** (`gen_cqrs_phase4.py` · `generate_domain.py`, **0 referans**; 12.20b'nin kilidi **`wwwroot`** ile sınırlı) · 13 derleme uyarısı (`CS0114` gerçek tuzak; `CS8604` **incelendi, hata değil**) · panel doğrulama mesajı **İngilizce** |
 | 🟡 **12.25 — CİHAZ SAATİNE GÜVEN** | `# 🚧 12.25` | 🔬 **31 Ağu 2026'da canlıda görüldü, kök nedeni ÖLÇÜLDÜ: kod DOĞRU, emülatörün saati 10 gün geriydi** (emülatör `2026-08-21`, host `2026-08-31`) → 22 Ağustos tarihli etkinlik kartı **"Yarın"** rozeti taşıyordu. Rapor edilen olay **çevreseldir**; açık kalan şey onun **sınıfı**: cihaz saati bu uygulamada **doğrulanmayan bir girdi** ve yanlış olduğunda projenin imza hasar sınıfını üretiyor — *hata yok, log yok, yalnız kendinden emin yanlış bir cümle*. Kapsam ölçüldü: **33 `DateTime.now()` çağrı yeri**, kullanıcıya görünen göreli zaman **6 modülde**. 🔑 Kaldıraç **zaten boruda ve kullanılmıyor**: `meta.timestamp` her yanıtta geliyor ve `ApiMeta`'ya ayrıştırılıyor, ama **okuyan tek satır yok** (ölçüldü). 🔴 **Karar verilmedi** (eşik ne? sessizce düzelt mi, kullanıcıya söyle mi?) — ⚠️ çevrimdışı mod (12.14 kaydedilenler) sunucuya hiç değmeden çalışmak **zorunda** |
 | **12.8 — Sosyal giriş: mobil** | `### 12.8` · `🚀 0` → Y20 | ✅ **Google ayağı yazıldı (Y19, 3 Ara 2026)**: `LoginScreen` Google öncelikli, telefon yolu **yalnız dev derlemede** (prod'da bağlantı yok **ve** router kapalı), kayıt `socialToken` ile telefonsuz. Canlı doğrulama **Y20**'yi (OAuth istemcileri + üç SHA-1) bekliyor. 🍎 Apple ayağı Apple Developer hesabını bekliyor ve iOS'a geçerken **zorunlu** (App Store 4.8) |
@@ -7549,7 +7554,7 @@ o satırı **hâlâ döndürür**; (3) 15 EF uyarısının **tamamı tasnif edil
 
 ---
 
-### 12.24c — 🟠 **PUSH KUYRUĞUNUN TAVANI** *(B3)*
+### 12.24c — 🟠 **PUSH KUYRUĞUNUN TAVANI** *(B3)* — ✅ **KAPANDI (4 Ara 2026)** → `# ✅ 4 ARA TESLİM`
 
 **Ölçüm:** 20.012 alıcılı gerçek bir duyuru oluşturuldu → istek **1,37 sn**, **20.029 bildirim
 satırı** tek `SaveChanges`'te yazıldı. *(Yazma tarafı bugün sorun değil — bu ölçüldü ve
@@ -8203,3 +8208,53 @@ açınca tanıtım **yok**, doğrudan Giriş. Golden `onboarding_pages` (360 dp 
 
 **Sayılar:** mobil **944 → 969** · `flutter analyze` temiz · backend kodu değişmedi; `dotnet test` **1448/1449** — tek kırmızı `ArchitectureDocTests.EveryMobileFeatureFolder_IsMentionedInTheModuleInventory`: yeni `onboarding/` klasörü ARCHITECTURE.md envanterinde yoktu (kilit tam işini yaptı) → satır eklendi, doküman testleri yeniden koşuldu **8/8** ·
 görünmez sözleşme **99 → 100** (§7 madde 100).
+
+---
+
+# ✅ 4 ARA TESLİM — 12.24c push kuyruğu + `docs/openapi.json` kilidi
+
+**İstek:** `CLAUDE.md` + `Active_Context.md` üstü + panodaki plan → adımları sırayla, testli + bozma turlu → doküman + commit + push.
+Plan: Adım 1 12.24c push kuyruğu → Adım 2 openapi yenileme. **İkisi de kapandı.**
+
+**Adım 1 — 12.24c.** Yeni `Application/Features/Notifications/PushQueuePolicy.cs` — sıra, tavan ve tahminin **tek sahibi**, DI'da tekil
+(`PushQueuePolicy.Default`: 500 × 40 parti, 45 sn bütçe). `SendPushNotificationsJob`:
+- **Öncelik** kampanyanın kaynağından türer (`UrgentSources` = yalnız `power_outage`): `ORDER BY CASE … , created_at`. Ayrı bir kolon
+  **bilerek yok** — kolon kampanya kaynağıyla ayrışabilirdi (yazan unutur, kesinti sessizce arkaya düşer). Manuel gönderim bilerek acil değil.
+- **Döngü:** koşu kuyruk boşalana / 40 partiye / 45 sn'ye kadar döner; her parti **yeniden sorgulanır** (duyurunun ortasında yazılan kesinti
+  bir sonraki partide gider) ve **ayrı** `SaveChanges` + `ChangeTracker.Clear()` (FCM koşu ortasında patlarsa gönderilmiş partiler
+  işaretli kalır, yeniden deneme onları ikinci kez göndermez). `do/while`: bütçe ne olursa olsun en az bir parti.
+- Bütçe 45 sn: iş `Cron.Minutely`; koşu bir sonraki tetiklemeden **önce** bitmeli, yoksa `DisableConcurrentExecution` bekleyeni zaman
+  aşımında hata sayar.
+
+**Pano:** `GetPushQueueStatusQuery` + `PushCampaignsAdmin/Index`'te kuyruk kartı — jetonlu bekleyen (işin süzgeciyle **aynı**; jetonsuz satır
+kuyrukta değil, sayılsaydı kuyruk hiç boşalmıyor görünürdü) · acil olan · en eski satırın yaşı · tahmini boşalma (tavana göre, **en iyi
+durum** — kartta "tahmini" yazar) · `IsStalled` (en eski satır tahmin + 5 dk payı aşmışsa **"Kuyruk ilerlemiyor"** — iş koşmuyor ya da FCM
+yapılandırılmamış: hata üretmeyen duruş artık görünüyor).
+
+🔬 **İndeks kararı ölçümle:** 1 M gönderilmiş + 20 k bekleyen satırla geri alınan bir işlemde sıralı sorgu **17,5 ms**, kısmi indeksle
+(`created_at WHERE fcm_sent = false`) **9,4 ms** → dakikada bir koşan iş için fark ihmal edilebilir, **migration yazılmadı**. Tablo ~10 M'yi
+geçerse yeniden ölçülmeli.
+
+📱 **Canlı (yerel yığın, gerçek FCM):** API kapalıyken 2000 rutin (10 dk önce) + 1 kesinti (şimdi) satırı sahte jetonlarla yazıldı → kart
+**2001 / 1 acil / "ilerlemiyor"** (API kapalı — karşı yön de görüldü). API açıldı → **tek koşu, 5 parti, 6,5 sn**; kesinti satırı en yeni
+yazılmış olduğu hâlde **ilk partide** işlendi (`updated_at` en küçük); iki kampanya tamamlandı; kart "kuyruk boş"a döndü. Satırlar
+temizlendi. Ölçülen parti süresi ~1,3 sn → 45 sn bütçede gerçek tavan dakikada ~**17.000** (tahminin "en iyi durum" olduğu sayıyla
+doğrulandı). 🐛 Kartta metin kusuru canlıda görüldü: *"10 dk**dır**"* → *"10 dakikadır"*.
+
+**Adım 2 — openapi.** Canlı Swagger ile derin (yapısal) karşılaştırma: **151 ucun 151'i aynı**, tek fark planın söylediği iki uç
+(`/v1/auth/email/request` · `/verify`) + iki şema. Dosya mevcut biçimle (4 boşluk) yenilendi → diff yalnız **+86** satır.
+➕ **Plan dışı: `Integration/Architecture/OpenApiDocTests.cs`** — openapi.json'ı Swashbuckle'ın kendi üretecine (`ISwaggerProvider`) karşı
+**yapısal** olarak karşılaştırır ve farkı adıyla söyler (eksik/fazla/değişen uç ve şema). Gerekçe: `API_CONTRACT.md` dosyayı *"kesin
+şema"* diye tanıtıyor ama onu hiçbir şey denetlemiyordu; "yenilemeyi unutma" bir disiplin kuralıydı ve **iki kez** unutuldu.
+
+🧪 **Bozma turu:** 12.24c **11/11** (öncelik yok · döngü yok · parti tavanı yok · do/while → while · erken çıkış · pano jetonsuzu sayar ·
+pano aciliyeti ayırmaz · duruş hep yanlış · manuel de acil · varsayılan tavan 1 parti · kart yok), openapi **2/2** (eski dosya · silinmiş
+şema alanı) + yalnız girinti farkı **yeşil** kaldı (karşı yön).
+🐛 **Düzeneğin kendisi yalan söyledi:** ilk turda mutasyon 6 (yalnız pano sorgusu) iş testlerini, mutasyon 11 (yalnız controller) saf
+bir birim testini kırdı — imkânsız. Geri yükleme `shutil.copy` yedeğinin damgasını kopyalama anına koyuyordu → geri yüklenen dosya
+derlenmiş çıktıdan **eski** → MSBuild önceki mutasyonun ikilisini **bayat** kullandı. Ayrıca mutasyon 4 yanlış yazılmış ve 2'nin kopyasıydı
+(sıfır bütçe testi hiç sınanmamıştı). Betik düzeltildi (`os.utime`), 4 gerçek bir `while(koşul){…}` dönüşümüyle yeniden yazıldı, tur baştan
+koşuldu; ardından çalışma ağacı `--no-incremental` ile yeniden derlenip testler tekrar koşuldu. 🔑 **Ders: bozma turunda "beklenmedik bir
+test de kırıldı" bulgu değil düzenek hatası olabilir — her mutasyonun yalnız HEDEFİNİ kırdığını doğrula.**
+
+**Sayılar:** `dotnet test` **1449 → 1464** (+15) · `flutter analyze` temiz · `flutter test` **969/969** (mobil kod değişmedi) · görünmez sözleşme **100 → 101** (§7 madde 101).

@@ -397,10 +397,21 @@ kullanıcıya girişten sonra **bir kez** soruluyor (`NotificationSoftAskGate`).
 gönderilmiyordu** · tanıtım izin durumu okunmadan çizilirse bildirim sayfası **sessizce atlanırdı** (yarış) · 🐛 **canlı emülatör**:
 izin verildiği an FCM ilk jetonu yayıyor ve oturumsuz `POST /fcm-token` → **401** (artık `FcmTokenService` oturum yoksa istek
 atmıyor). Bozma turu **12/12 — ikisi eksik test eklendikten sonra** (şerit hiç kilitli değildi; yarış testi yanlış savunmayı
-ölçüyordu). Görünmez sözleşme **99 → 100**. ⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki
-`⏭️ SONRAKİ OTURUMUN PLANI`** (12.24c push kuyruğu; adım adım).
+ölçüyordu). Görünmez sözleşme **99 → 100**.
 
-**1449 backend + 969 mobil test, 100 görünmez sözleşme.**
+**✅ 4 Ara 2026 — 12.24c push kuyruğu + openapi kilidi.** 🔴 Elektrik kesintisi bildirimi artık **sıranın önünde** (öncelik
+kampanyanın **kaynağından** türer, kolon yok) ve koşu kuyruğu **parti parti** boşaltıyor (dakikada 500 sert tavan → en fazla
+20.000; her parti **yeniden sorgulanır**, yani 20.000'lik duyurunun ortasında yazılan kesinti saniyeler içinde gider). Tek sahip
+`PushQueuePolicy` — iş (API) ve pano (panel) **aynı** değeri okur. Panoda kuyruk kartı: jetonlu bekleyen · acil · en eski
+satırın yaşı · tahmini boşalma · **"kuyruk ilerlemiyor"** uyarısı (tahmin tek başına "~1 dk" deyip dururdu; duruşu söyleyen
+ölçülmüş **yaş**). 🔬 Kısmi indeks **ölçülüp eklenmedi** (1 M + 20 k satırda 17,5 → 9,4 ms; dakikada bir koşan iş için ihmal
+edilebilir). Canlı: 2001 satır, gerçek FCM, **5 parti / 6,5 sn**, kesinti **ilk partide**. ➕ `docs/openapi.json` iki uç geriydi →
+yenilendi ve **`OpenApiDocTests`** ile kilitlendi (canlı Swagger üretecine yapısal karşılaştırma; farkı adıyla söyler).
+🐛 Bozma turunun **ölçüm düzeneği** yalan söyledi (geri yüklenen dosyanın damgası eski → MSBuild bayat ikiliyi kullandı) —
+"imkânsız" kırmızılardan yakalandı, tur düzeltilip baştan koşuldu: **11/11 + 2/2**. Görünmez sözleşme **100 → 101**.
+⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki `⏭️ SONRAKİ OTURUMUN PLANI`** (12.24e · ileri tarihli kampanya bildirimi).
+
+**1464 backend + 969 mobil test, 101 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** *(3 Ara: Gün 4 ile koddaki 🔴/🟠 kalemler bitti — kalan insan işi)* — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -472,6 +483,11 @@ Girişte izin **istenmez**. Tercih deposuna "bir kez göster" türünde yeni bir
 mobil `NotificationTopic` (anahtar yalnız arkasında gönderim varsa çizilir) · `GetMyNotificationsQuery`'nin "hedefi yaşayan"
 süzgecine **dal** (yoksa bildirim ölü bağlantı olarak listede kalır). Yayın anında giden bir kaynaksa `PublicationNotifier`'a ekle ve
 `PushCampaignSources.Publication` + kısmi unique indeksin filtresini **birlikte** genişlet (test ikisini karşılaştırıyor).
+⚠️ **Push kuyruğunun sırasını/tavanını değiştirecek ya da yeni bir ACİL kaynak ekleyeceksen** tek yer `PushQueuePolicy`
+(§7 madde 101) — `UrgentSources` bilerek dar (yalnız kesinti); her şey acil olursa hiçbir şey acil değildir. Önceliği bir kolona
+**taşıma**: kaynakla ayrışır ve kesinti sessizce yine arkaya düşer. İkinci bir gönderim işi/dispatcher **yazılmaz**.
+⚠️ **Yeni bir API ucu ya da DTO alanı eklediysen `docs/openapi.json`'ı yenile** — `OpenApiDocTests` canlı Swagger üretecini
+dosyayla karşılaştırır ve eksik/fazla/değişen uç ve şemayı **adıyla** söyler (yenileme komutu sınıf yorumunda).
 ⚠️ **Doğrulanmış bir kimlikten oturum açan yeni bir yol yazarsan** (Apple, başka bir sağlayıcı) `IdentitySignIn`'i çağır —
 yasak/pasif/silinmiş denetimlerinin ikinci bir kopyası yazılmaz.
 ⚠️ **Arka plan işi (Hangfire) yalnız API sürecinde koşar** (§7 madde 91): panel yalnız **kuyruğa atar**. Yeni bir iş bir
@@ -591,7 +607,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Mobil istemci sunucuyla nasıl konuşuyor?" | `Memory_Bank/API_CONTRACT.md` |
 | "Bu karar neden böyle verilmiş?" | `Memory_Bank/Progress.md` (faz faz) · `Memory_Bank/Active_Context.md` (son durum) |
 | **"Ne kaldı, hangi faz açık?"** | **`Memory_Bank/Progress.md` → en üstteki 🚦 AÇIK MADDELER PANOSU** (yalnız açıklar; kapanan satır silinir) |
-| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (100 madde × kilit cinsi/risk/dosya) |
+| **"Bu görünmez sözleşme gerçekten kilitli mi, kilidi nerede?"** | **`Memory_Bank/Contract_Audit.md`** (101 madde × kilit cinsi/risk/dosya) |
 | "Bu .NET kalıbı ne demek?" | `DOTNET_MASTERCLASS.md` |
 | "Mobil tasarım sistemi / UX kuralları?" | `Memory_Bank/MOBILE_UX_PLAN.md` |
 | "Uçların makine-okur şeması?" | `docs/openapi.json` |
@@ -599,7 +615,7 @@ yenileyin ve **PNG farkını gözle inceleyin** — ayrıntı `mobile/README.md`
 | "Kod review istiyorum, nelere dikkat edilmeli?" | `CODE_REVIEW_CHECKLIST.md` |
 
 ⚠️ **`ARCHITECTURE.md` §7 "Görünmez sözleşmeler"i okumadan backend'e dokunma.** Orada
-listelenen 100 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
+listelenen 101 bağımlılık bozulduğunda kimse hata almaz — mobil sadece sessizce yanlış
 davranır. Hepsi testle kilitli: 1–22 `InvisibleContractsTests.cs`, 23–26 `PanelBusinessRuleTests.cs`,
 27 `PanelPowerOutageFilterTests.cs`, 28 `PanelTrashTests.cs`,
 29 `PanelBulkActionTests.cs`, 30 `PanelSortingTests.cs`,
@@ -673,7 +689,9 @@ yönlü**: bozulmada düşer *ve* sağlamda "bozuk" demez) +
 **98** → `Integration/Auth/EmailLoginTests.cs` + `Unit/Application/Auth/EmailAddressesTests.cs` + `Unit/Api/ProductionReadinessGuardTests.cs` + `mobile/test/features/auth/email_login_test.dart`,
 **99 istemci tarafı** → `mobile/test/features/auth/login_flow_widget_test.dart` (**iki yönlü**: 10 adres → Giriş **ve** `/yasal` açık),
 **100 istemci tarafı** → `mobile/test/features/onboarding/onboarding_test.dart` (**iki yönlü**: tanıtım var/yok + yarışın iki yönü) +
-`mobile/test/features/notifications/{push_controller_test,notification_soft_ask_test}.dart`.
+`mobile/test/features/notifications/{push_controller_test,notification_soft_ask_test}.dart`,
+**101** → `Unit/Application/Notifications/PushQueuePolicyTests.cs` (saf, iki yönlü) + `Integration/Notifications/PushNotificationsJobTests.cs`
+(öncelik · döngü · tavan · sıfır bütçe) + `Integration/Panel/PanelPushQueueTests.cs` (pano kartı).
 
 ## Değişmez kurallar
 

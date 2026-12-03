@@ -35,6 +35,9 @@ public static class DependencyInjection
         // komutu da bunu kullanır — ikinci bir hedefleme gerçeklemesi yazılırsa aynı
         // mahalleye farklı kişi kümesi gider ve kimse hata almaz.
         services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
+        // 12.24c — push kuyruğunun sırası/tavanı/tahmini: gönderim işi (API) ve pano (panel) AYNI
+        // değeri okur; panel tahmini işin gerçek tavanından türetmezse "~1 dk" deyip yalan söylerdi.
+        services.AddSingleton(KadirliApp.Application.Features.Notifications.PushQueuePolicy.Default);
 
         // Faz 10.10: duyuru yayınında bildirim üretimi — hem announcement command'leri
         // hem PublishScheduledAnnouncementsJob (Infrastructure) bu servisi kullanır.

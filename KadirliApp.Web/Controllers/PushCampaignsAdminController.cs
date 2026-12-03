@@ -82,6 +82,10 @@ public class PushCampaignsAdminController : Controller
         ViewBag.Statuses = PanelDisplay.KnownPushStatuses
             .Select(s => (Key: s, Label: PanelDisplay.PushStatus(s).Label)).ToList();
 
+        // 12.24c — kuyruk derinliği + tahmini bitiş. Öncesinde 20.000 alıcılı bir duyurunun
+        // 40 dakika süreceğini kimse göremiyordu (pano yalnız "Kuyrukta" diyordu).
+        ViewBag.Queue = await _sender.Send(new GetPushQueueStatusQuery());
+
         return View(result);
     }
 

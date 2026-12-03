@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Hangfire;
@@ -12,7 +13,8 @@ using Microsoft.Extensions.Logging;
 namespace KadirliApp.Infrastructure.Jobs;
 
 /// <summary>
-/// Faz 10.11: fcm_sent=false bildirimleri FCM'e batch'ler halinde gönderir (≤500). Faz 10.10 kararı gereği
+/// Faz 10.11: fcm_sent=false bildirimleri FCM'e batch'ler halinde gönderir (≤500; 12.24c'den beri koşu başına
+/// birden çok parti ve kesinti önce — <see cref="PushQueuePolicy"/>). Faz 10.10 kararı gereği
 /// yazılan HER bildirim satırı push'lanabilir (send_push=false ise satır zaten yazılmaz), o yüzden ekstra filtre yok.
 ///
 /// İşaretleme semantiği (fcm_sent/fcm_sent_at/fcm_error):
@@ -27,15 +29,24 @@ namespace KadirliApp.Infrastructure.Jobs;
 /// </summary>
 public class SendPushNotificationsJob
 {
-    private const int BatchSize = 500;
-
     private readonly AppDbContext _context;
     private readonly IPushService _push;
+    private readonly PushQueuePolicy _policy;
     private readonly ILogger<SendPushNotificationsJob> _log;
 
-    public SendPushNotificationsJob(AppDbContext context, IPushService push, ILogger<SendPushNotificationsJob> log)
-        => (_context, _push, _log) = (context, push, log);
+    public SendPushNotificationsJob(
+        AppDbContext context, IPushService push, PushQueuePolicy policy, ILogger<SendPushNotificationsJob> log)
+        => (_context, _push, _policy, _log) = (context, push, policy, log);
 
+    /// <summary>
+    /// 12.24c — kuyruğu <b>bütçe dolana ya da kuyruk boşalana kadar</b> parti parti işler.
+    /// </summary>
+    /// <remarks>
+    /// 🔴 12.24c öncesi koşu başına <b>tek</b> parti vardı → dakikada 500 sert tavan (20.000 alıcı =
+    /// 40 dk). Tavan ve sıra kuralının tek sahibi <see cref="PushQueuePolicy"/>.
+    /// ⚠️ Her parti <b>ayrı</b> kaydedilir: koşunun ortasında FCM patlarsa gönderilmiş partiler
+    /// işaretli kalır ve Hangfire'ın yeniden denemesi onları <b>ikinci kez</b> göndermez.
+    /// </remarks>
     [AutomaticRetry(Attempts = 3, DelaysInSeconds = new[] { 60, 300, 900 }, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
     [DisableConcurrentExecution(timeoutInSeconds: 300)]
     public async Task RunAsync()
@@ -43,15 +54,50 @@ public class SendPushNotificationsJob
         if (!_push.IsConfigured)
             return; // Fcm:Provider=None → gönderim devre dışı; DB'ye hiç dokunma.
 
-        var batch = await _context.Notifications
-            .Include(n => n.User)
-            .Where(n => !n.FcmSent && n.User.FcmToken != null)
-            .OrderBy(n => n.CreatedAt)
-            .Take(BatchSize)
-            .ToListAsync();
-        if (batch.Count == 0) return;
+        var clock = Stopwatch.StartNew();
+        var batches = 0;
+        int sent = 0, failed = 0, invalidTokens = 0, urgent = 0;
 
-        var messages = batch
+        // do/while: bütçe ne olursa olsun koşu en az BİR parti gönderir — yanlış ayarlanmış bir
+        // bütçe kuyruğu sessizce durdurmamalı (12.24c öncesindeki davranışın tabanı korunur).
+        do
+        {
+            var result = await RunBatchAsync();
+            batches++;
+            sent += result.Sent;
+            failed += result.Failed;
+            invalidTokens += result.InvalidTokens;
+            urgent += result.Urgent;
+
+            // Eksik parti = kuyrukta gönderilebilir satır kalmadı. (Tam parti ise bir sonraki
+            // sorgu boş dönebilir; o bir boş sorgu bedelidir, yanlış sonuç değil.)
+            if (result.Processed < _policy.BatchSize) break;
+        }
+        while (batches < _policy.MaxBatchesPerRun && clock.Elapsed < _policy.RunTimeBudget);
+
+        if (sent + failed > 0)
+            _log.LogInformation(
+                "SendPushNotificationsJob: {Sent} gönderildi ({Urgent} acil), {Failed} başarısız, {Invalid} geçersiz token temizlendi — {Batches} parti, {Elapsed} ms",
+                sent, urgent, failed, invalidTokens, batches, clock.ElapsedMilliseconds);
+    }
+
+    private async Task<BatchResult> RunBatchAsync()
+    {
+        var urgentSources = PushQueuePolicy.UrgentSources.ToList();
+
+        // 🔑 Sıra: önce acil kaynak (kesinti), sonra yazılma sırası. Öncelik kampanyanın
+        // KAYNAĞINDAN türer, ayrı bir kolondan değil (gerekçe PushQueuePolicy'de).
+        var rows = await _context.Notifications
+            .Include(n => n.User)
+            .Include(n => n.Campaign)
+            .Where(n => !n.FcmSent && n.User.FcmToken != null)
+            .OrderBy(n => n.Campaign != null && urgentSources.Contains(n.Campaign.Source) ? 0 : 1)
+            .ThenBy(n => n.CreatedAt)
+            .Take(_policy.BatchSize)
+            .ToListAsync();
+        if (rows.Count == 0) return default;
+
+        var messages = rows
             .Select(n => new PushMessage(n.User.FcmToken!, n.Title, n.Body, BuildData(n)))
             .ToList();
 
@@ -65,9 +111,9 @@ public class SendPushNotificationsJob
         // tam bu döngüde toplanır.
         var deltas = new Dictionary<Guid, CampaignDelta>();
 
-        for (var i = 0; i < batch.Count; i++)
+        for (var i = 0; i < rows.Count; i++)
         {
-            var n = batch[i];
+            var n = rows[i];
             var r = i < results.Count ? results[i] : PushResult.Failed("NO_RESULT");
 
             var delta = n.CampaignId is { } campaignId
@@ -97,14 +143,19 @@ public class SendPushNotificationsJob
             }
         }
 
-        await ApplyCampaignCountersAsync(deltas, batch, now);
+        await ApplyCampaignCountersAsync(deltas, rows, now);
 
         await _context.SaveChangesAsync();
 
-        _log.LogInformation(
-            "SendPushNotificationsJob: {Sent} gönderildi, {Failed} başarısız, {Invalid} geçersiz token temizlendi (batch {Batch})",
-            sent, failed, invalidTokens, batch.Count);
+        // ⚠️ Aynı bağlam koşu boyunca 40 partiye kadar yaşar: izleyici temizlenmezse 20.000
+        // satır + kullanıcıları bellekte birikir ve her SaveChanges hepsini yeniden tarar.
+        _context.ChangeTracker.Clear();
+
+        return new BatchResult(rows.Count, sent, failed, invalidTokens,
+            rows.Count(n => PushQueuePolicy.IsUrgent(n.Campaign?.Source)));
     }
+
+    private readonly record struct BatchResult(int Processed, int Sent, int Failed, int InvalidTokens, int Urgent);
 
     /// <summary>
     /// Faz 12.2b — teslim panosunun sayaçlarını <b>artımlı</b> yazar.
