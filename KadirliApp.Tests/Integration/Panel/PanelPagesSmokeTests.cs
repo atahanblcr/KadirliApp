@@ -101,8 +101,16 @@ public class PanelPagesSmokeTests
         var response = await client.GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, "{0} formu açılmıyor", path);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("__RequestVerificationToken",
+        var raw = await response.Content.ReadAsStringAsync();
+        raw.Should().Contain("__RequestVerificationToken",
             "form antiforgery token'ı basmıyorsa gönderim 400 alır — form görünse de işe yaramaz");
+
+        // 12.24e: istemci tarafı doğrulama mesajları (data-val-*) da Türkçe olmalı. Çatının örtük
+        // mesajları ("The Priority field is required.") form gönderilmeden, alan boş bırakılıp
+        // odaktan çıkıldığı anda yöneticiye gösterilir — kapsam bu formların tamamı.
+        var html = System.Net.WebUtility.HtmlDecode(raw);
+        html.Should().NotContain("field is required", "{0} formunda İngilizce doğrulama mesajı var", path);
+        html.Should().NotMatchRegex("data-val-[a-z]+=\"The ", "{0} formunda İngilizce doğrulama mesajı var", path);
     }
 
     /// <summary>

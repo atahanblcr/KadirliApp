@@ -73,9 +73,17 @@ public class HomeController : Controller
     /// <c>UseExceptionHandler("/Home/Error")</c> yalnız 500'ü ve yalnız Development DIŞINDA
     /// karşılıyor — bu aksiyon durum kodlarını (404/403/…) her ortamda karşılar.
     /// </summary>
+    /// <remarks>
+    /// 12.24e: metodun adı <c>StatusCode</c> idi ve <c>ControllerBase.StatusCode(int)</c>'u
+    /// <b>gizliyordu</b> (<c>CS0114</c>). Bugün zararsızdı ama bu sınıfa yazılacak bir
+    /// <c>return StatusCode(404);</c> durum sonucu değil <b>bir View</b> döndürürdü — sessizce.
+    /// Adres değişmedi (<c>[ActionName]</c>): <c>UseStatusCodePagesWithReExecute</c> hâlâ
+    /// <c>/Home/StatusCode</c>'u çalıştırır. Kilit: <c>ControllerMemberHidingTests</c>.
+    /// </remarks>
     [AllowAnonymous]
+    [ActionName("StatusCode")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult StatusCode(int code)
+    public IActionResult StatusCodePage(int code)
     {
         Response.StatusCode = code; // özgün kod korunur (arama motoru/izleme 200 görmemeli)
         return View("StatusCode", new StatusCodeViewModel(code, OriginalPath()));

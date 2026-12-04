@@ -57,6 +57,17 @@ void main() {
     return (container: container, adapter: adapter);
   }
 
+  /// 4 Ara 2026: gönderim gerçek zamanlı ve eşzamansız. Testler sabit 50 ms bekliyordu ve tam .NET süiti
+  /// aynı makinede koşarken `yakalanmamış hata uca bildirilir` kırmızıya düştü (tek başına 3/3 yeşil —
+  /// yükte kararsız). Artık beklenen istek sayısına ulaşılana kadar beklenir (tavan 3 sn): yavaş makine
+  /// testi kırmaz, gerçekten gitmeyen istek yine kırar.
+  Future<void> untilSent(FakeHttpAdapter adapter, int count) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 3));
+    while (adapter.countOf(path) < count && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
   Map<String, dynamic> bodyOf(FakeHttpAdapter adapter) {
     final data = adapter.lastOf(path)!.data;
     return data is String ? jsonDecode(data) as Map<String, dynamic> : data as Map<String, dynamic>;
@@ -66,7 +77,7 @@ void main() {
     final env = makeContainer();
 
     env.container.read(errorReporterProvider).reportUncaught(StateError('patladı'), StackTrace.current);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await untilSent(env.adapter, 1);
 
     expect(env.adapter.countOf(path), 1);
 
@@ -84,7 +95,7 @@ void main() {
     env.container.read(errorReporterProvider).reportFlutterError(
       FlutterErrorDetails(exception: ArgumentError('kötü argüman'), stack: StackTrace.current),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await untilSent(env.adapter, 1);
 
     expect(bodyOf(env.adapter)['level'], 'error');
   });
@@ -95,7 +106,7 @@ void main() {
     final env = makeContainer();
 
     env.container.read(errorReporterProvider).reportUncaught(StateError('x'), StackTrace.current);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await untilSent(env.adapter, 1);
 
     expect(bodyOf(env.adapter).containsKey('source'), isFalse);
   });
@@ -111,7 +122,7 @@ void main() {
 
     // Fırlatırsa test burada kırılır.
     reporter.reportUncaught(StateError('x'), StackTrace.current);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await untilSent(env.adapter, 1);
 
     expect(env.adapter.countOf(path), 1, reason: 'denedi ama patlamadı');
   });
@@ -125,6 +136,8 @@ void main() {
     for (var i = 0; i < 5; i++) {
       reporter.reportUncaught(StateError('aynı hata'), StackTrace.current);
     }
+    await untilSent(env.adapter, 1);
+    // Yokluk ölçümü: kısılan dört rapor GİTMEMELİ — fazladan bekle (yük altında bu yön yalnız yanlış yeşil verebilir).
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect(env.adapter.countOf(path), 1);
@@ -135,9 +148,9 @@ void main() {
     final reporter = env.container.read(errorReporterProvider);
 
     reporter.reportUncaught(StateError('birinci'), StackTrace.current);
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await untilSent(env.adapter, 1);
     reporter.reportUncaught(ArgumentError('ikinci'), StackTrace.current);
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await untilSent(env.adapter, 2);
 
     expect(env.adapter.countOf(path), 2);
   });
@@ -151,7 +164,7 @@ void main() {
       StateError('x' * 5000),
       StackTrace.fromString('y' * 40000),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await untilSent(env.adapter, 1);
 
     final body = bodyOf(env.adapter);
     expect((body['message'] as String).length, lessThanOrEqualTo(2000));

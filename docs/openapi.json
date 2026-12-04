@@ -4068,25 +4068,6 @@
                 }
             }
         },
-        "/": {
-            "get": {
-                "tags": [
-                    "KadirliApp.Api"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "type": "string"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/v1/legal/documents": {
             "get": {
                 "tags": [
@@ -11980,9 +11961,6 @@
         },
         {
             "name": "GuideAdmin"
-        },
-        {
-            "name": "KadirliApp.Api"
         },
         {
             "name": "Legal"

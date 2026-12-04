@@ -409,9 +409,18 @@ edilebilir). Canlı: 2001 satır, gerçek FCM, **5 parti / 6,5 sn**, kesinti **i
 yenilendi ve **`OpenApiDocTests`** ile kilitlendi (canlı Swagger üretecine yapısal karşılaştırma; farkı adıyla söyler).
 🐛 Bozma turunun **ölçüm düzeneği** yalan söyledi (geri yüklenen dosyanın damgası eski → MSBuild bayat ikiliyi kullandı) —
 "imkânsız" kırmızılardan yakalandı, tur düzeltilip baştan koşuldu: **11/11 + 2/2**. Görünmez sözleşme **100 → 101**.
-⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki `⏭️ SONRAKİ OTURUMUN PLANI`** (12.24e · ileri tarihli kampanya bildirimi).
 
-**1464 backend + 969 mobil test, 101 görünmez sözleşme.**
+
+**✅ 4 Ara 2026 (ikinci oturum) — 12.24e kalıntılar + ileri tarihli kampanya başlarken bildirim.** API kökü (`Hello KadirliApp`) silindi,
+`/v1` dışındaki API uçları **sayılı** (uç tablosundan türeyen kilit) · depo kökünde betik yok (üç ölü betik silindi) · `CS0114` + bütün
+controller'ları tarayan gizleme kilidi · panel doğrulama mesajları Türkçe (`PanelValidationMessages`; tarama konum kayıtlarındaki dört mesajı
+da buldu). Kampanya başlarken bildirim: `NotifyStartedCampaignsJob` (yalnız API) → `PublicationNotifier.NotifyStartedCampaignsAsync`; panelin
+tarihi **TR 03:00** olduğu için **sessiz saatler** (21–09) + 24 sa pencere. 🐛🔴 **Canlı doğrulama gerçek bir hata buldu:** `PublicationNotifier`
+`tr-TR` arıyordu, API `InvariantGlobalization` ile koşuyor → sınıf API sürecinde **hiç başlatılamıyordu**; testler kültürlü süreçte koştuğu için
+görmedi. Metin kültürden ayrıldı, `CultureIndependenceTests` kilitliyor. 🆕 Düzeltilmeyen bulgu: kampanya **bitişi** de TR 03:00 → "Son gün!" yalan.
+⏭️ **Sırada → `Memory_Bank/Progress.md` panosunun en üstündeki `⏭️ SONRAKİ OTURUMUN PLANI`** (kampanya bitiş günü · Y17a .NET 10).
+
+**1504 backend + 969 mobil test, 101 görünmez sözleşme.**
 
 🚀 **AKTİF HEDEF (1 Ara 2026): GOOGLE PLAY TEST YAYINI** *(3 Ara: Gün 4 ile koddaki 🔴/🟠 kalemler bitti — kalan insan işi)* — Apple hâlâ yok, yalnız Play'den teste
 çıkılacak. **Kritik yol:** `Memory_Bank/Progress.md` → 🚦 pano → **`🚀 0`** (Y1–Y17 + mevcut
@@ -488,6 +497,12 @@ süzgecine **dal** (yoksa bildirim ölü bağlantı olarak listede kalır). Yay�
 **taşıma**: kaynakla ayrışır ve kesinti sessizce yine arkaya düşer. İkinci bir gönderim işi/dispatcher **yazılmaz**.
 ⚠️ **Yeni bir API ucu ya da DTO alanı eklediysen `docs/openapi.json`'ı yenile** — `OpenApiDocTests` canlı Swagger üretecini
 dosyayla karşılaştırır ve eksik/fazla/değişen uç ve şemayı **adıyla** söyler (yenileme komutu sınıf yorumunda).
+⚠️ **API `InvariantGlobalization=true` ile koşar** (`KadirliApp.Api.csproj`): Domain/Application/Infrastructure/Api'de adla kültür araması
+(`CultureInfo.GetCultureInfo("tr-TR")`) **yazma** — API'de `CultureNotFoundException` fırlatır, panel ve testler kültürlü olduğu için **hiçbir test
+görmez** (4 Ara 2026: yayın bildirimleri API'de hiç çalışmıyordu). Türkçe tarih/sayı gerekiyorsa `PublicationNotifier.DayMonth`/`Number` deseni;
+`CultureIndependenceTests` kilitliyor. Panel (`KadirliApp.Web`) kültürlüdür, kapsam dışı.
+⚠️ **Panelden gelen `type="date"` alanı UTC gece yarısı = TR 03:00 demektir** — "o gün" anlamına gelen bir karşılaştırma ya da o anda tetiklenen bir
+gönderim yazıyorsan bunu hesaba kat (kampanya başlangıcı → sessiz saatler; bitişi → açık bulgu).
 ⚠️ **Doğrulanmış bir kimlikten oturum açan yeni bir yol yazarsan** (Apple, başka bir sağlayıcı) `IdentitySignIn`'i çağır —
 yasak/pasif/silinmiş denetimlerinin ikinci bir kopyası yazılmaz.
 ⚠️ **Arka plan işi (Hangfire) yalnız API sürecinde koşar** (§7 madde 91): panel yalnız **kuyruğa atar**. Yeni bir iş bir

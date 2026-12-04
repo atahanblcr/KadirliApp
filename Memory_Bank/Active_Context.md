@@ -1,5 +1,32 @@
 # Active Context (Sistem Durumu ve Teknik Kararlar)
 
+> ## 🛠️ SON OTURUM: 12.24e kalıntılar + ileri tarihli kampanya başlarken bildirim (4 Aralık 2026, ikinci oturum)
+>
+> **İstek:** ayağa kaldır → `CLAUDE.md` + `Active_Context.md` üstü + panodaki `⏭️ SONRAKİ OTURUMUN PLANI` → adımları sırayla (testli +
+> bozma turlu) → doküman + commit + push. **İki adım da kapandı.**
+>
+> - **12.24e:** API kökü (`Hello KadirliApp .NET 8 API!`) silindi; `/v1` dışındaki uçlar artık **sayılı** (uç tablosundan türeyen kilit,
+>   panelin 12.20a kilidinin API karşılığı) · üç ölü betik silindi (`gen_cqrs_phase4.py` · `generate_domain.py` · plan dışı
+>   `test_panel.sh`) + depo kökünde betik yasağı · `CS0114` (`HomeController.StatusCode` → `StatusCodePage` + `[ActionName]`) + API ve
+>   panelin **bütün** controller'larını yansımayla tarayan gizleme kilidi · panel doğrulama mesajları Türkçe (`PanelValidationMessages`,
+>   tek sahip). 🐛 Tarama planın bildiğinden fazlasını buldu: istemci tarafı `data-val-required` (değer tipleri) ve **konum kayıtları**
+>   (`record CreatePharmacyDto(...)` → meta veri `Parameter` türünde) — eczane · işletme · vefat formlarında dört İngilizce mesaj daha.
+> - **Kampanya başlarken:** `PublicationNotifier.NotifyStartedCampaignsAsync` (tek sahip genişledi) + `NotifyStartedCampaignsJob` (yalnız API,
+>   5 dk). 🔬 Ölçüm: panel başlangıcı **TR 03:00**'e yazıyor → **sessiz saatler** (21–09) · 24 sa pencere (ilk dağıtımda eski kampanyalar
+>   topluca gitmesin) · aday sorgusu "zaten duyuruldu"yu eler (aç kalma — bozma turu bu testi eksik buldu).
+> - 🐛🔴 **Canlı doğrulama gerçek bir hata buldu:** `PublicationNotifier` `tr-TR` arıyordu, API `InvariantGlobalization` ile koşuyor → sınıf API'de
+>   hiç başlatılamıyordu (iş her koşuda çöktü; testler kültürlü süreçte koştuğu için görmedi). Metin kültürden ayrıldı (`DayMonth` · `Number`),
+>   `CultureIndependenceTests` + `PublicationTextTests` ile kilitli, bozma 4/4; yeniden canlıda iş kampanyayı duyurdu.
+> - 🆕 **Bulgu (düzeltilmedi):** aynı sebeple kampanya **bitişi** de TR 03:00 → mobilin "Son gün!" rozeti pratikte görünmüyor → plan Adım 1.
+> - 🐛 Mobilde **yükte kararsız** bir test (`error_reporter_test.dart`, sabit 50 ms bekleme) tam .NET süitiyle eşzamanlı koşuda kırmızıya
+>   düştü → beklenen istek sayısına kadar bekleyen yardımcıya çevrildi (bozma 6/7 kırmızı, yedincisi ayrı yol).
+> - Bozma turu: 12.24e **8/8** · kampanya **8/8** (biri test eklendikten sonra).
+>
+> **Sıradaki → `Progress.md` panosunun EN ÜSTÜNDEKİ `⏭️ SONRAKİ OTURUMUN PLANI`:** 1) kampanya bitiş günü · 2) Y17a .NET 10.
+> Ayrıntı: `Progress.md` → `# ✅ 4 ARA (2. OTURUM) TESLİM`.
+>
+> ---
+>
 > ## 🛠️ SON OTURUM: 12.24c push kuyruğu + openapi kilidi (4 Aralık 2026)
 >
 > **İstek:** `CLAUDE.md` + `Active_Context.md` üstü + panodaki `⏭️ SONRAKİ OTURUMUN PLANI` → adımları sırayla (testli + bozma

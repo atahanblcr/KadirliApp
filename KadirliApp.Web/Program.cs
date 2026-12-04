@@ -49,6 +49,8 @@ builder.Services.AddControllersWithViews(o =>
     o.Filters.Add<KadirliApp.Web.Common.RequirePasswordChangeFilter>();
     // Faz 12.24a: yükleme kapısının reddi 500 değil, formun sayfasında Türkçe mesaj.
     o.Filters.Add<KadirliApp.Web.Common.FileRejectedExceptionFilter>();
+    // 12.24e: çatının İngilizce doğrulama mesajları ("The Body field is required.") → Türkçe, tek yerde.
+    KadirliApp.Web.Common.PanelValidationMessages.Configure(o);
 });
 
 // 🟠 12.24d / Play Gün 3: oturum çerezi + antiforgery anahtarları KALICI volume'de.

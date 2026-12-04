@@ -164,4 +164,56 @@ public class EndpointAuthorizationSweepTests : IClassFixture<CustomWebApplicatio
             "Admin klasöründeki her controller AdminApiControllerBase'den türemeli; türemeyenler: {0}",
             string.Join(", ", offenders));
     }
+
+    /// <summary>
+    /// 12.24e — panelin 12.20a kilidinin (<c>TheScaffoldingPages_AreGone</c>) <b>API karşılığı</b>.
+    /// API kökü <c>dotnet new</c> iskelesinden kalma <c>"Hello KadirliApp .NET 8 API!"</c> döndürüyordu:
+    /// kimliksiz 200 + İngilizce + çatı sürümünü ilan eden bir metin. 12.20 bunu panelde kapatmıştı
+    /// ama kilit <b>yalnız Web projesini</b> tarıyordu — aynı ders, ikinci proje.
+    /// </summary>
+    /// <remarks>
+    /// 🔑 Kapsam <b>uç tablosundan türer</b>, elle tutulan bir adres listesinden değil: mobil kontratın
+    /// tamamı <c>/v1/*</c> altında yaşar, onun dışındaki her uç bilinçli ve sayılı olmalıdır. Yarın
+    /// <c>Program.cs</c>'e yazılan ikinci bir <c>MapGet("/ping", …)</c> da burada kırmızıya düşer.
+    /// </remarks>
+    [Fact]
+    public void EndpointsOutsideV1_AreExactlyTheDeliberateOnes()
+    {
+        var outside = AllEndpoints()
+            .Where(e => !e.Route.StartsWith("v1/", StringComparison.OrdinalIgnoreCase))
+            .Select(e => $"{(e.Methods.Length == 0 ? "ANY" : e.Methods)} /{e.Route.TrimStart('/')}")
+            .Distinct()
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToList();
+
+        var expected = new[]
+        {
+            "GET /gizlilik",                       // Y8: mağazanın istediği herkese açık gizlilik adresi
+            "ANY /health",                         // 9.3: ayrıntılı sağlık (MapHealthChecks metot kısıtı koymaz)
+            "ANY /health/live",
+            "ANY /health/ready",
+            "GET /hesap-silme",                    // Y8: Play'in istediği web üzerinden hesap silme yolu
+        }.OrderBy(x => x, StringComparer.Ordinal).ToList();
+
+        outside.Should().BeEquivalentTo(expected,
+            "mobil kontrat /v1/* altında yaşar; dışındaki her uç bilinçli olmalı (12.24e: API kökü " +
+            "`dotnet new` iskelesinden kalma kimliksiz bir 200 dönüyordu). Bulunanlar: {0}",
+            string.Join(" | ", outside));
+    }
+
+    /// <summary>
+    /// Yapısal iddianın davranış ayağı: kök adres <b>gerçekten</b> bulunamıyor. Yalnız uç tablosuna
+    /// bakmak, kökü bir ara katmanın (ör. statik dosya, yönlendirme) cevaplamasını göremezdi.
+    /// </summary>
+    [Fact]
+    public async Task ApiRoot_IsNotServed()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/");
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound,
+            "12.24e: API kökü iskele metniyle kimliksiz 200 dönüyordu");
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("Hello");
+    }
 }

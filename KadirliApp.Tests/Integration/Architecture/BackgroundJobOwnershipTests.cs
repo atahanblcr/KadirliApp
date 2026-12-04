@@ -77,4 +77,21 @@ public class ApiBackgroundJobOwnershipTests : IClassFixture<CustomWebApplication
             "işleri koşturan TEK süreç API — burada da kurulmazsa hiçbir iş koşmaz ve bunun belirtisi " +
             "de sessizdir (zamanlanmış duyuru yayınlanmaz, push gitmez)");
     }
+
+    /// <summary>
+    /// 4 Ara 2026 — kampanya başlangıç bildirimi API'nin deposunda <b>zamanlanmış</b> olmalı. İş sınıfı
+    /// yazılıp kaydı unutulsaydı bütün testler (servisi doğrudan çağırdıkları için) yeşil kalır ve
+    /// bildirim canlıda <b>hiç</b> gitmezdi. Depo DI'dan okunur (<c>JobStorage.Current</c> statiktir ve
+    /// aynı süreçteki panel fabrikası onu ezebilir).
+    /// </summary>
+    [Fact]
+    public void Api_SchedulesTheStartedCampaignJob()
+    {
+        using var connection = _factory.Services.GetRequiredService<Hangfire.JobStorage>().GetConnection();
+        var jobs = Hangfire.Storage.StorageConnectionExtensions.GetRecurringJobs(connection);
+
+        jobs.Should().Contain(j => j.Id == "notify-started-campaigns"
+                                   && j.Job != null
+                                   && j.Job.Type == typeof(KadirliApp.Infrastructure.Jobs.NotifyStartedCampaignsJob));
+    }
 }

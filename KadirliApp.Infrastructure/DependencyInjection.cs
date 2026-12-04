@@ -380,5 +380,8 @@ public static class DependencyInjection
         RecurringJob.AddOrUpdate<KadirliApp.Infrastructure.Jobs.MirrorNewsBodyImagesJob>("mirror-news-body-images", j => j.RunAsync(), Cron.Hourly);
         // Faz 12.13: koşu defterinin saklama süresi (30 gün). Günde 96 satır → yılda ~35k.
         RecurringJob.AddOrUpdate<KadirliApp.Infrastructure.Jobs.PurgeNewsSyncRunsJob>("purge-news-sync-runs", j => j.RunAsync(), Cron.Daily);
+        // 4 Ara 2026: ileri tarihli kampanya başlayınca bildirim. 5 dk: başlangıç gece yarısı UTC'dir ve
+        // sessiz saatler (21–09 TR) zaten bekletir — dakikalık hassasiyetin karşılığı yok.
+        RecurringJob.AddOrUpdate<KadirliApp.Infrastructure.Jobs.NotifyStartedCampaignsJob>("notify-started-campaigns", j => j.RunAsync(), "*/5 * * * *");
     }
 }

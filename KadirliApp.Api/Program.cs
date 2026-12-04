@@ -249,7 +249,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-app.MapGet("/", () => "Hello KadirliApp .NET 8 API!");
+// 12.24e: `dotnet new` iskelesinden kalan `MapGet("/", () => "Hello KadirliApp .NET 8 API!")` silindi —
+// kimliksiz 200 + İngilizce + çatı sürümünü ilan ediyordu. Mobil kontrat /v1/* altında; dışındaki her uç
+// sayılı (EndpointAuthorizationSweepTests.EndpointsOutsideV1_AreExactlyTheDeliberateOnes).
 
 // Faz 9.3: /health (detay), /health/live, /health/ready
 app.MapInfrastructureHealthEndpoints();

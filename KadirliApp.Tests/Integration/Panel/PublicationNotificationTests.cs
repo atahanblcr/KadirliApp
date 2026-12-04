@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using KadirliApp.Application.Common.Interfaces;
 using KadirliApp.Application.Features.Campaigns.Commands;
+using KadirliApp.Application.Features.Notifications.Services;
 using KadirliApp.Application.Features.Deaths.Commands;
 using KadirliApp.Application.Features.Deaths.Dtos;
 using KadirliApp.Application.Features.Events.Commands;
@@ -148,6 +150,150 @@ public class PublicationNotificationTests : IAsyncLifetime
         var id = await CreateCampaignAsync(DateTime.UtcNow.AddDays(3), DateTime.UtcNow.AddDays(10), autoApprove: true);
 
         (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().BeEmpty();
+    }
+
+    // ── İleri tarihli kampanya BAŞLADIĞINDA (4 Ara 2026 — madde 97'nin bilinen sınırı kapandı) ──
+
+    /// <summary>Türkiye saatiyle öğlen olan, bugünden <paramref name="days"/> gün sonraki an (UTC 09:00).</summary>
+    private static DateTime TurkeyNoonIn(int days) =>
+        DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(days).AddHours(9), DateTimeKind.Utc);
+
+    private async Task<int> RunStartedCampaignsAsync(DateTime utcNow)
+    {
+        var result = 0;
+        await _factory.WithScopeAsync(async sp =>
+            result = await sp.GetRequiredService<IPublicationNotifier>().NotifyStartedCampaignsAsync(utcNow));
+        return result;
+    }
+
+    /// <summary>
+    /// 🔴 Bulgunun kendisi: ileri tarihli kampanya onaylandığında bildirim gitmiyordu (doğru — görünmüyor)
+    /// ama başladığında da <b>hiçbir şey</b> gitmiyordu. Kampanya ekseni açık olan kullanıcı o kampanyayı
+    /// hiç duymazdı. İki yönlü: başlamadan önceki koşu göndermez, başladıktan sonraki gönderir.
+    /// </summary>
+    [Fact]
+    public async Task AFutureCampaign_IsAnnouncedWhenItStarts()
+    {
+        var noon = TurkeyNoonIn(3);
+        var id = await CreateCampaignAsync(noon.AddHours(-1), noon.AddDays(10), autoApprove: true);
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().BeEmpty("onay anında henüz başlamamıştı");
+
+        await RunStartedCampaignsAsync(noon.AddHours(-2));
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().BeEmpty("başlamadan duyurulmaz");
+
+        await RunStartedCampaignsAsync(noon);
+
+        var recipients = await RecipientsAsync(PushCampaignSources.Campaign, id);
+        recipients.Should().Contain(_subscriber);
+        recipients.Should().NotContain(_optedOut, "Kampanya anahtarını kapatan almaz — tercih ekseni aynı tek sahipten geçer");
+    }
+
+    /// <summary>"Bir kez": iş beş dakikada bir koşar; ikinci koşu ikinci push üretmemeli.</summary>
+    [Fact]
+    public async Task TheStartJob_RunningTwice_AnnouncesOnce()
+    {
+        var noon = TurkeyNoonIn(4);
+        var id = await CreateCampaignAsync(noon.AddHours(-1), noon.AddDays(10), autoApprove: true);
+
+        await RunStartedCampaignsAsync(noon);
+        await RunStartedCampaignsAsync(noon.AddMinutes(5));
+
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().HaveCount(1);
+    }
+
+    /// <summary>
+    /// 🔴 Panelin tarih alanı başlangıcı UTC gece yarısına yazar = <b>Türkiye saatiyle 03:00</b>
+    /// (veritabanında ölçüldü). Başlangıç anında gönderen iş şehri gece 3'te uyandırırdı. İki yönlü:
+    /// 03:05'te göndermez, 09:05'te gönderir.
+    /// </summary>
+    [Fact]
+    public async Task AMidnightStart_WaitsForTheMorning()
+    {
+        var midnightUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(5), DateTimeKind.Utc);
+        var id = await CreateCampaignAsync(midnightUtc, midnightUtc.AddDays(10), autoApprove: true);
+
+        await RunStartedCampaignsAsync(midnightUtc.AddMinutes(5));      // TR 03:05
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().BeEmpty("gece 3'te bildirim gönderilmez");
+
+        await RunStartedCampaignsAsync(midnightUtc.AddHours(6).AddMinutes(5)); // TR 09:05
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().HaveCount(1, "sabah gider");
+    }
+
+    /// <summary>
+    /// Pencere: başlangıcı 24 saatten eski bir kampanya "yeni" diye duyurulmaz. Özelliğin ilk dağıtımında
+    /// haftalardır yayında olan ve hiç bildirimi gitmemiş kampanyalar şehre topluca gitmesin diye.
+    /// (Karşı yön — pencere içindekinin gittiği — yukarıdaki testlerde.)
+    /// </summary>
+    [Fact]
+    public async Task ALongRunningCampaign_IsNotAnnouncedLate()
+    {
+        var noon = TurkeyNoonIn(6);
+        var id = await CreateCampaignAsync(noon.AddDays(-2), noon.AddDays(10), autoApprove: true);
+
+        await RunStartedCampaignsAsync(noon);
+
+        (await CampaignsForAsync(PushCampaignSources.Campaign, id)).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Aç kalma: koşu başına en fazla <see cref="PublicationNotifier.StartedCampaignBatch"/> aday alınır.
+    /// "Zaten duyuruldu" süzgeci aday sorgusunda değil yalnız gönderimde olsaydı, pencere içindeki
+    /// duyurulmuş kampanyalar partiyi her koşuda doldurur ve <b>yeni</b> bir kampanya hiç sıraya giremezdi
+    /// — "bir kez" kuralı yine tutardı, yani hiçbir test kırmızıya dönmezdi (bozma turu bunu ölçtü:
+    /// süzgeç silinince bu test eklenmeden önce süit yeşil kaldı).
+    /// </summary>
+    [Fact]
+    public async Task AlreadyAnnouncedCampaigns_DoNotStarveANewOne()
+    {
+        var noon = TurkeyNoonIn(8);
+        var first = await CreateCampaignAsync(noon.AddHours(-3), noon.AddDays(10), autoApprove: true);
+        await InDbAsync(async db =>
+        {
+            var businessId = await db.Campaigns.Where(c => c.Id == first).Select(c => c.BusinessId).SingleAsync();
+            for (var i = 0; i < PublicationNotifier.StartedCampaignBatch; i++)
+            {
+                var c = new Campaign
+                {
+                    Id = Guid.NewGuid(), // kimlik DB'de üretilir; PushCampaign.SourceId için kaydetmeden önce gerekli
+                    BusinessId = businessId,
+                    Title = $"{Marker} eski {i}",
+                    Description = "açıklama",
+                    StartDate = noon.AddHours(-3).AddMinutes(i),
+                    EndDate = noon.AddDays(10)
+                };
+                c.Approve(_subscriber, noon.AddHours(-3));
+                db.Campaigns.Add(c);
+                db.PushCampaigns.Add(new PushCampaign
+                {
+                    Title = $"{Marker}-duyuruldu",
+                    Body = "gövde",
+                    TargetType = PushTargetTypes.All,
+                    Source = PushCampaignSources.Campaign,
+                    SourceId = c.Id
+                });
+            }
+            return await db.SaveChangesAsync();
+        });
+        var fresh = await CreateCampaignAsync(noon.AddHours(-1), noon.AddDays(10), autoApprove: true);
+
+        await RunStartedCampaignsAsync(noon);
+
+        (await CampaignsForAsync(PushCampaignSources.Campaign, fresh)).Should().HaveCount(1,
+            "duyurulmuş kampanyalar partiyi doldurup yenisini aç bırakmamalı");
+    }
+
+    /// <summary>Onay bekleyen ya da süresi bitmiş kampanya duyurulmaz — görünürlük kuralı aynı tek sahipte.</summary>
+    [Fact]
+    public async Task APendingOrEndedCampaign_IsNotAnnounced()
+    {
+        var noon = TurkeyNoonIn(7);
+        var pending = await CreateCampaignAsync(noon.AddHours(-1), noon.AddDays(10), autoApprove: false);
+        var ended = await CreateCampaignAsync(noon.AddHours(-3), noon.AddHours(-1), autoApprove: true);
+
+        await RunStartedCampaignsAsync(noon);
+
+        (await CampaignsForAsync(PushCampaignSources.Campaign, pending)).Should().BeEmpty("onaylanmamış kampanya yayında değil");
+        (await CampaignsForAsync(PushCampaignSources.Campaign, ended)).Should().BeEmpty("bitmiş kampanyanın sayfası açılmaz");
     }
 
     // ── Bildirim listesi: "hedefi yaşayan" süzgeci (11.15c) yeni türleri de kapsar ──

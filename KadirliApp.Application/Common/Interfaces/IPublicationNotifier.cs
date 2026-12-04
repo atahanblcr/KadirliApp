@@ -18,4 +18,10 @@ public interface IPublicationNotifier
     Task<int> NotifyDeathAsync(Guid deathNoticeId, CancellationToken ct = default);
     Task<int> NotifyEventAsync(Guid eventId, CancellationToken ct = default);
     Task<int> NotifyCampaignAsync(Guid campaignId, CancellationToken ct = default);
+
+    /// <summary>
+    /// 4 Ara 2026 — ileri tarihli onaylanmış kampanyalar <b>başladıklarında</b> duyurulur (yalnız API'deki
+    /// <c>NotifyStartedCampaignsJob</c> çağırır, §7 madde 91). Dönen değer duyurulan kampanya sayısıdır.
+    /// </summary>
+    Task<int> NotifyStartedCampaignsAsync(DateTime utcNow, CancellationToken ct = default);
 }

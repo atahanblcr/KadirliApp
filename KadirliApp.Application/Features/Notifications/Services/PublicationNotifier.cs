@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using KadirliApp.Application.Common.Interfaces;
@@ -44,7 +45,26 @@ public sealed class PublicationNotifier : IPublicationNotifier
 
     /// <summary>Türkiye saati (sabit UTC+3 — mobildeki <c>AppDate</c> ile aynı varsayım).</summary>
     private static readonly TimeSpan TurkeyOffset = TimeSpan.FromHours(3);
-    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+    /// <summary>
+    /// 🔴 4 Ara 2026 (canlı doğrulamada bulundu): burada <c>CultureInfo.GetCultureInfo("tr-TR")</c> vardı.
+    /// API <c>InvariantGlobalization=true</c> ile koşuyor → statik başlatıcı <c>CultureNotFoundException</c>
+    /// fırlatıyor ve sınıf API sürecinde <b>hiç kullanılamıyordu</b>; panel (kültürlü) ve test süreci bunu
+    /// göremedi. Metin artık kültür verisine dayanmıyor: ay adları ve ondalık virgül burada. Kilit:
+    /// <c>CultureIndependenceTests</c> (API'nin yüklediği katmanlarda adla kültür araması yasak).
+    /// </summary>
+    private static readonly string[] TurkishMonths =
+    {
+        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+        "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
+    };
+
+    /// <summary>"4 Aralık" — kültürden bağımsız.</summary>
+    public static string DayMonth(DateTime date) =>
+        $"{date.Day.ToString(CultureInfo.InvariantCulture)} {TurkishMonths[date.Month - 1]}";
+
+    /// <summary>"12,5" / "20" — Türkçe ondalık virgül, kültürden bağımsız.</summary>
+    public static string Number(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
 
     private readonly IUnitOfWork _uow;
     private readonly INotificationDispatcher _dispatcher;
@@ -82,17 +102,93 @@ public sealed class PublicationNotifier : IPublicationNotifier
             title, body, RelatedTypeEvent, ct);
     }
 
-    public async Task<int> NotifyCampaignAsync(Guid campaignId, CancellationToken ct = default)
+    public Task<int> NotifyCampaignAsync(Guid campaignId, CancellationToken ct = default) =>
+        NotifyCampaignAtAsync(campaignId, DateTime.UtcNow, ct);
+
+    /// <remarks>Zaman parametreli çekirdek: zamanlanmış koşu görünürlüğü <b>kendi</b> "şimdi"siyle
+    /// değerlendirir — aday sorgusu ile görünürlük denetimi aynı anı kullanmazsa ikisi ayrışabilir.</remarks>
+    private async Task<int> NotifyCampaignAtAsync(Guid campaignId, DateTime utcNow, CancellationToken ct)
     {
         var campaign = await _uow.Repository<Campaign>().Query()
             .Include(x => x.Business)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == campaignId, ct);
-        if (campaign is null || !IsNotifiable(campaign, DateTime.UtcNow)) return 0;
+        if (campaign is null || !IsNotifiable(campaign, utcNow)) return 0;
 
         var (title, body) = CampaignText(campaign);
         return await SendOnceAsync(PushCampaignSources.Campaign, campaign.Id, campaign.ApprovedBy,
             title, body, RelatedTypeCampaign, ct);
+    }
+
+    // ── İleri tarihli kampanya başlarken ─────────────────────────────────────────────
+
+    /// <summary>
+    /// Duyurulmayı bekleyen kampanyanın başlangıcı en fazla bu kadar geride olabilir.
+    /// </summary>
+    /// <remarks>
+    /// 🔴 Pencere iki şeyi aynı anda korur: (1) özelliğin <b>ilk dağıtımında</b> haftalardır yayında
+    /// olup hiç duyurulmamış kampanyalar şehre topluca "Yeni kampanya" diye gitmez — yeni değiller;
+    /// (2) API günlerce kapalı kaldıysa dönüşte bayat bir dalga gitmez. Pencere <b>sessiz saatlerin
+    /// en uzun kesintisinden uzun olmak zorunda</b> (12 saat): yoksa 21:30'da başlayan kampanya sabah
+    /// 09:00'a ertelendiğinde pencereden çoktan düşmüş olurdu (test kilitliyor).
+    /// </remarks>
+    public static readonly TimeSpan StartedCampaignLookback = TimeSpan.FromHours(24);
+
+    /// <summary>Türkiye saatiyle sessiz saatler: 21:00–09:00 (başlangıç dahil, bitiş hariç).</summary>
+    public const int QuietHoursStart = 21;
+    public const int QuietHoursEnd = 9;
+
+    /// <summary>Tek bir koşuda duyurulacak kampanya tavanı (kalan bir sonraki koşuya kalır).</summary>
+    public const int StartedCampaignBatch = 50;
+
+    /// <summary>
+    /// 🔴 Kampanya başlangıcı panelde <c>type="date"</c> → <b>UTC gece yarısı = Türkiye saatiyle 03:00</b>
+    /// (veritabanında ölçüldü). Başlangıç anında gönderen bir iş şehrin telefonlarını gece 3'te
+    /// çaldırırdı; bu yüzden zamanlanmış gönderim sessiz saatlerde bekler. Yöneticinin bilerek
+    /// verdiği onay anındaki gönderim bu kurala <b>tabi değildir</b> (o bir insan kararıdır ve
+    /// gündüz verilir; ertelemek onayın sonucunu yöneticiye görünmez kılardı).
+    /// </summary>
+    public static bool IsQuietHour(DateTime utcNow)
+    {
+        var hour = (utcNow + TurkeyOffset).Hour;
+        return hour >= QuietHoursStart || hour < QuietHoursEnd;
+    }
+
+    /// <summary>
+    /// Onaylanmış, yeni başlamış (<see cref="StartedCampaignLookback"/>), hâlâ geçerli ve henüz
+    /// duyurulmamış kampanyaları duyurur. Gönderimin kendisi <see cref="NotifyCampaignAsync"/>'dan
+    /// geçer — görünürlük, "bir kez" ön denetimi ve kısmi unique indeks <b>aynen</b> geçerlidir; bu metot
+    /// yalnız <b>adayları bulur</b> (ikinci bir gönderici yazılmadı).
+    /// </summary>
+    public async Task<int> NotifyStartedCampaignsAsync(DateTime utcNow, CancellationToken ct = default)
+    {
+        if (IsQuietHour(utcNow)) return 0;
+
+        var since = utcNow - StartedCampaignLookback;
+        var pushes = _uow.Repository<PushCampaign>().Query();
+        var due = await _uow.Repository<Campaign>().Query()
+            .AsNoTracking()
+            .Where(c => c.Status == CampaignStatuses.Approved
+                        && c.DeletedAt == null
+                        && c.StartDate <= utcNow
+                        && c.StartDate >= since
+                        && c.EndDate >= utcNow
+                        && !pushes.Any(p => p.Source == PushCampaignSources.Campaign && p.SourceId == c.Id))
+            .OrderBy(c => c.StartDate)
+            .Select(c => c.Id)
+            .Take(StartedCampaignBatch)
+            .ToListAsync(ct);
+
+        var announced = 0;
+        foreach (var id in due)
+        {
+            await NotifyCampaignAtAsync(id, utcNow, ct);
+            announced++;
+        }
+
+        if (announced > 0)
+            _logger.LogInformation("Başlayan {Count} kampanya duyuruldu.", announced);
+        return announced;
     }
 
     // ── Görünürlük (saf) ───────────────────────────────────────────────────────────
@@ -117,10 +213,9 @@ public sealed class PublicationNotifier : IPublicationNotifier
     /// <c>StartDate &lt;= now &lt;= EndDate</c>).
     /// </summary>
     /// <remarks>
-    /// ⚠️ Bilinen sınır: ileri tarihte başlayan bir kampanya onaylandığında bildirim
-    /// <b>gitmez</b> ve başladığında da kendiliğinden gitmez (zamanlanmış iş yok). Bildirim
-    /// boş sayfaya götürmesin diye bilinçli — gerekirse kampanya başlarken bir Hangfire işi
-    /// aynı tek sahibi çağırır.
+    /// İleri tarihte başlayan bir kampanya onaylandığında bildirim <b>gitmez</b> (boş sayfaya
+    /// götürmesin diye bilinçli). 4 Ara 2026'dan beri başladığında gider:
+    /// <see cref="NotifyStartedCampaignsAsync"/> (eskiden "bilinen sınır"dı — hiçbir şey gitmiyordu).
     /// </remarks>
     public static bool IsNotifiable(Campaign campaign, DateTime utcNow) =>
         campaign.Status == CampaignStatuses.Approved &&
@@ -134,7 +229,7 @@ public sealed class PublicationNotifier : IPublicationNotifier
     /// <b>ne zaman ve nerede</b> sorusunun cevabını almalı (12.15 kuralı).</remarks>
     public static (string Title, string Body) DeathText(DeathNotice notice)
     {
-        var when = notice.FuneralDate.ToString("d MMMM", Tr) + " " + FormatTime(notice.FuneralTime);
+        var when = DayMonth(notice.FuneralDate) + " " + FormatTime(notice.FuneralTime);
         var where = string.IsNullOrWhiteSpace(notice.Mosque?.Name) ? "" : $", {notice.Mosque!.Name.Trim()}";
         return (Clip($"Vefat: {notice.DeceasedName.Trim()}"),
             $"Cenaze namazı {when}{where}. Allah rahmet eylesin.");
@@ -142,7 +237,7 @@ public sealed class PublicationNotifier : IPublicationNotifier
 
     public static (string Title, string Body) EventText(Event ev)
     {
-        var when = ev.EventDate.ToString("d MMMM", Tr) + " " + FormatTime(ev.EventTime);
+        var when = DayMonth(ev.EventDate) + " " + FormatTime(ev.EventTime);
         var where = string.IsNullOrWhiteSpace(ev.VenueName) ? "" : $" · {ev.VenueName.Trim()}";
         return (Clip($"Yeni etkinlik: {ev.Title.Trim()}"), $"{when}{where}");
     }
@@ -151,9 +246,9 @@ public sealed class PublicationNotifier : IPublicationNotifier
     {
         var business = campaign.Business?.BusinessName?.Trim();
         var discount = campaign.DiscountPercentage is > 0
-            ? $"%{campaign.DiscountPercentage.Value.ToString("0.##", Tr)} indirim · "
+            ? $"%{Number(campaign.DiscountPercentage.Value)} indirim · "
             : "";
-        var until = campaign.EndDate.ToString("d MMMM", Tr);
+        var until = DayMonth(campaign.EndDate);
         var prefix = string.IsNullOrWhiteSpace(business) ? "" : $"{business} · ";
         return (Clip($"Yeni kampanya: {campaign.Title.Trim()}"),
             $"{prefix}{discount}{until} tarihine kadar geçerli");

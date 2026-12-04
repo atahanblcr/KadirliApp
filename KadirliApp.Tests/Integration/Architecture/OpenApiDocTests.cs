@@ -80,6 +80,11 @@ public class OpenApiDocTests : IClassFixture<CustomWebApplicationFactory>
             "eksik şema: " + string.Join(", ", Keys(gSchemas, "schemas").Except(Keys(cSchemas, "schemas"))),
             "fazla şema: " + string.Join(", ", Keys(cSchemas, "schemas").Except(Keys(gSchemas, "schemas"))),
             "değişen şema: " + string.Join(", ", Changed(cSchemas, gSchemas, "schemas")),
+            // 4 Ara 2026: API kökü (`GET /`) silinince yalnız üst düzey `tags` listesi ayrıştı ve rapor
+            // altı BOŞ satır verdi — kilit doğru kırmızıydı ama farkı söylemiyordu.
+            "değişen üst düzey alan: " + string.Join(", ",
+                (committed as JsonObject)!.Select(kv => kv.Key).Union((generated as JsonObject)!.Select(kv => kv.Key))
+                    .Where(k => k is not "paths" and not "components" && !JsonNode.DeepEquals(committed[k], generated[k]))),
         });
 
         false.Should().BeTrue($"docs/openapi.json çalışan API'yle ayrışmış — yenileyin (bkz. sınıf yorumu):\n{report}");

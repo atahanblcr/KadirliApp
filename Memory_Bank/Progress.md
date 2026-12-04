@@ -6,7 +6,13 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 
 ## 🚦 AÇIK MADDELER PANOSU — *tek bakışta ne kaldı*
 
-> **Son doğrulama: 4 Aralık 2026 — 🛠️ 12.24c push kuyruğu KAPANDI + `docs/openapi.json` yenilendi ve artık KİLİTLİ.**
+> **Son doğrulama: 4 Aralık 2026 (ikinci oturum) — 🛠️ 12.24e kalıntılar KAPANDI + ileri tarihli kampanya artık BAŞLARKEN duyuruluyor.**
+> Teslim raporu → `# ✅ 4 ARA (2. OTURUM) TESLİM` (dosyanın sonu). API kökü silindi ve `/v1` dışı uçlar sayılı · depo kökünde betik yok ·
+> `CS0114` + kilidi · panel doğrulama mesajları Türkçe (tarama 3 formda daha buldu). Kampanya başlangıcı **TR 03:00**'e düştüğü ölçüldü →
+> sessiz saatler. 🆕 Yeni bulgu (düzeltilmedi): kampanya **bitiş günü** de aynı sebeple TR 03:00'te bitiyor → mobilin "Son gün!" rozeti
+> pratikte hiç görünmüyor (A'da).
+>
+> *(önceki doğrulama:)* **4 Aralık 2026 — 🛠️ 12.24c push kuyruğu KAPANDI + `docs/openapi.json` yenilendi ve artık KİLİTLİ.**
 > Teslim raporu → `# ✅ 4 ARA TESLİM` (dosyanın sonu). Kesinti bildirimi sıranın önünde, koşu kuyruğu parti parti boşaltıyor
 > (dakikada 500 → en fazla 20.000), panoda kuyruk derinliği + "ilerlemiyor" uyarısı. 🐛 Bozma turunun **ölçüm düzeneği** yalan
 > söyledi (bayat ikili) — sonuç kabul edilmeden yakalandı. openapi.json'ın iki uç geride olduğunu artık bir test söylüyor.
@@ -61,24 +67,25 @@ Bu dosya, projenin başından itibaren atılan adımları detaylı olarak barın
 > ⚠️ Bu panoyu hiçbir test denetlemiyor (bilinçli karar — bkz. *"Progress.md doc-test'e
 > bağlanmayacak"*). Tek güvence, kapatan kişinin satırı **silmesi**.
 
-### ⏭️ SONRAKİ OTURUMUN PLANI *(4 Ara 2026'da yenilendi — yeni oturum DOĞRUDAN buradan başlar)*
+### ⏭️ SONRAKİ OTURUMUN PLANI *(4 Ara 2026 ikinci oturumda yenilendi — yeni oturum DOĞRUDAN buradan başlar)*
 
 > **Açılış kalıbı:** ayağa kaldır (`docker compose up -d` · API · panel · emülatör `Pixel_9` + `flutter run`) → `CLAUDE.md` +
 > bu pano + `Active_Context.md`'nin en üst bölümü (tam `Progress.md` okumaya GEREK YOK; yalnız bu bölüm ve
-> `# ✅ 4 ARA TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
-> ✅ Önceki planın Adım 1 (12.24c push kuyruğu) ve Adım 2 (openapi yenileme) **kapandı** — teslim raporu dosyanın sonunda.
+> `# ✅ 4 ARA (2. OTURUM) TESLİM` yeter) → aşağıdaki sırayla işe başla. Her adım testli + **bozma turlu**.
+> ✅ Önceki planın Adım 1 (12.24e kalıntılar) ve Adım 2 (ileri tarihli kampanya başlarken bildirim) **kapandı** — teslim raporu dosyanın sonunda.
 > 🔑 **Kod tarafında Play iç testine kadar açık 🔴/🟠 yok** — kalan kod kalemlerinin hepsi ⚪/🟡.
 
-**Adım 1 — 🟡 12.24e kalıntılar** *(A satırı; küçük, tek oturumun başı)*
-- API kökü `Hello KadirliApp .NET 8 API!` (kimliksiz 200 + İngilizce) → kaldır ya da markalı 404; kilidi panelin 12.20a kilidinin
-  **API karşılığı** olarak yaz (bugün kilit yalnız Web projesini tarıyor). · İki ölü üreteç betiği (`gen_cqrs_phase4.py` ·
-  `generate_domain.py`, 0 referans) → sil. · `CS0114` uyarısı (gerçek tuzak) → düzelt. · Panel doğrulama mesajı İngilizce → Türkçe.
+**Adım 1 — 🟡 kampanya bitiş günü** *(A satırı; 4 Ara'da ölçüldü, düzeltilmedi; küçük)*
+- Panel `type="date"` → `EndDate` = **UTC gece yarısı = TR 03:00** (`CreateCampaignCommand`/`UpdateCampaignCommand` → `SpecifyKind(…, Utc)`).
+  Public uçlar `EndDate >= now` süzüyor → kampanya **son gününün 03:00'ünde** listeden düşüyor; mobil (`Campaign.daysLeft`) o gün
+  **"Son gün!"** yazıyor ve bildirim gövdesi *"31 Ağustos tarihine kadar geçerli"* diyor → ikisi de pratikte yalan.
+- Öneri: panelden gelen tarihin **tek sahibi** (12.17'nin `LegalDates.FromPanel` deseni) — bitiş TR gününün **sonu**, başlangıç TR gününün
+  **başı** (bugünkü 03:00 değil 00:00 → `IsQuietHour` zaten bekletir). Mevcut satırlar için **geri doldurma migration'ı** (üretilen SQL okunur).
+  Kontrat: alan aynı, değer TR'de aynı gün → mobil değişmez (ölç: `AppDate.date(endDate)`). `ViewCampaignCodeCommand` aynı süzgeci kullanıyor.
 
-**Adım 2 — ⚪ ileri tarihli kampanya başlarken bildirim** (§7 madde 97'nin bilinen sınırı): ileri tarihli kampanya onaylanınca bildirim
-**bilerek** gitmiyor (henüz görünmüyor → boş sayfa) ama başladığı anda da **hiçbir şey** göndermiyor (`PublicationNotifier.IsNotifiable`'ın yorumu). Zamanlanmış iş **yalnız API'de** (§7 madde 91),
-"bir kez" kuralı yine kısmi unique indekste (`PublicationNotifier` genişler — ikinci bir gönderici yazılmaz).
+**Adım 2 — ⚪ Y17a .NET 10 geçişi** *(üretim blokajı — ayrı, tam bir oturum; `🚀 0a` Y17 satırı)*.
 
-**Sonraki oturumlara kalan (kod):** Y17a **.NET 10 geçişi** (üretim blokajı — ayrı, tam bir oturum) · 12.25 (karar bekliyor).
+**Sonraki oturumlara kalan (kod):** 12.25 (karar bekliyor) · `/v1/power-outages` penceresi (B, kontrat kararı).
 📌 Karşılama ekranlarının bıraktığı tek ürün sorusu (kod değil): tanıtım metinleri ve simgeler **yer tutucu kalitesinde** —
 mağaza ekran görüntüleri çekilmeden önce (Y6'dan sonra) bir gözden geçirme yeter.
 **İnsan işleri (paralel, kod değil):** Y1 alan adı → DNS · sunucu · Play Console hesabı · Y20 OAuth + üç SHA-1 · Y6 gerçek
@@ -155,7 +162,7 @@ mahalle/içerik · hukuki metinler · `0c` madde 10 ve **11** (e-posta girişini
 | 📌 **Hukuki metinlerin gerçek içeriği** (A) | 🟠 kapalı test öncesi — ⚠️ KVKK aydınlatma yükümlülüğü **ilk gerçek kullanıcıyla** başlar | Play gizlilik politikası URL'si istiyor; UGC politikası koşulların **içerik oluşturmadan önce** kabulünü istiyor ve bizde kabul yalnız metin **yayındaysa** soruluyor (12.16: yayında sürümü olmayan belge zorunlu olamaz) → metinler yayınlanmadan bu şart **karşılanmaz**. Hukukçuya verilecek girdiler (koddan): sunucunun **konumu** (yurt dışıysa KVKK standart sözleşme + imzadan sonra **5 iş günü** içinde Kurul'a bildirim) · **Firebase/Google** (FCM + **Google ile giriş** — yurt dışı alıcı; KARAR 1 sonrası hesap kimliği telefon değil **e-posta**) · saklama süreleri (giriş denemesi başarılı 90 / başarısız 180 gün · hata kaydı 30/90 gün · okunmuş bildirim 90 gün) · hesap silmede **kalan** içerik (vefat ilanı/şikayet anonim sahiple kalır; rıza kaydı **kalır** — 12.16) · toplanan alanlar (`0d`) |
 | 🆕 🟠 **TLS / ters vekil** (C) | 🔴 iç test öncesi — ✅ **kodu hazır (3 Ara)** | `caddy` servisi + `deploy/Caddyfile` (Let's Encrypt otomatik), Y4 aynı commit'te çözüldü. Kalan **insan** işi: **Y1** alan adı + DNS A kaydı (`api.`) + sunucuda 80/443 açık. Yerelde `API_DOMAIN=localhost` ile ölçüldü |
 | **Dağıtım HEDEFİ** (C) | 🔴 iç test öncesi (karar) | Karar artık kritik yolda: **alan adı (Y1) + sunucu**. Ölçek: test için 2 vCPU / 4 GB yeter (Postgres + Redis + Seq + 2 uygulama; imajlar 393/399 MB). 🔴 Konum bir **KVKK** kararıdır (yukarıdaki hukuki metin satırı). `ghcr.io` paketi private ise sunucuda `docker login` gerekir (Y17g) |
-| 🟡 12.24e · 🟡 12.25 · `/v1/power-outages` penceresi · haber arşivi · `SharedPreferencesAsync` · Progress arşivleme | ⚪ | Testi etkilemez. 12.25 için not: testçinin telefon saati yanlış olabilir → *"Yarın"* etiketi şikayeti gelirse önce **cihaz saati** sorulmalı (31 Ağu olayı) |
+| 🟡 kampanya bitiş günü · 🟡 12.25 · `/v1/power-outages` penceresi · haber arşivi · `SharedPreferencesAsync` · Progress arşivleme | ⚪ | Testi etkilemez. 12.25 için not: testçinin telefon saati yanlış olabilir → *"Yarın"* etiketi şikayeti gelirse önce **cihaz saati** sorulmalı (31 Ağu olayı) |
 | **12.8 — sosyal giriş (mobil)** (A) | ✅ **Google ayağı kodda (Y19, 3 Ara 2026)** — canlı doğrulama **Y20** | 🍎 Apple ayağı iOS'a geçerken **zorunlu** (App Store 4.8). ⚠️ iOS'ta Google SDK'sı `Info.plist` URL şeması eksikse **yerel olarak çöker** → `GOOGLE_IOS_CLIENT_ID` verilmeden iOS'ta Google girişi hiç başlatılmıyor (`Env.googleIosClientId`) |
 | 🍎 **Apple ekosistemi** (C) | — | Kapsam dışı (hesap yok) |
 
@@ -262,7 +269,7 @@ penceresi · haber arşivi derinliği (**50'de kalsın** — tamamı ~8,9 GB gö
 
 | Madde | Nerede | Durum / blokaj |
 |---|---|---|
-| 🟡 **12.24e — Kalıntılar** | `# 🚧 12.24` | API kökü `Hello KadirliApp .NET 8 API!` (**kimliksiz 200 + İngilizce**; 12.20 bunu panelde kapattı, kilit **yalnız Web projesini** tarıyor) · **1.199 satır ölü üreteç** (`gen_cqrs_phase4.py` · `generate_domain.py`, **0 referans**; 12.20b'nin kilidi **`wwwroot`** ile sınırlı) · 13 derleme uyarısı (`CS0114` gerçek tuzak; `CS8604` **incelendi, hata değil**) · panel doğrulama mesajı **İngilizce** |
+| 🟡 **Kampanya bitiş günü TR 03:00'te bitiyor** *(4 Ara 2026 — ölçüldü, düzeltilmedi)* | `# ✅ 4 ARA (2. OTURUM) TESLİM` · plan Adım 1 | Panelin tarih alanı `EndDate`'i UTC gece yarısına yazıyor; public süzgeç `EndDate >= now` → kampanya son gününün **03:00**'ünde kayboluyor. Mobil o gün **"Son gün!"** diyor (rozet pratikte yalnız 00:00–03:00 arası görünür), bildirim gövdesi *"… tarihine kadar geçerli"* diyor. Hata üretmez, log yok. Öneri ve kapsam plan Adım 1'de |
 | 🟡 **12.25 — CİHAZ SAATİNE GÜVEN** | `# 🚧 12.25` | 🔬 **31 Ağu 2026'da canlıda görüldü, kök nedeni ÖLÇÜLDÜ: kod DOĞRU, emülatörün saati 10 gün geriydi** (emülatör `2026-08-21`, host `2026-08-31`) → 22 Ağustos tarihli etkinlik kartı **"Yarın"** rozeti taşıyordu. Rapor edilen olay **çevreseldir**; açık kalan şey onun **sınıfı**: cihaz saati bu uygulamada **doğrulanmayan bir girdi** ve yanlış olduğunda projenin imza hasar sınıfını üretiyor — *hata yok, log yok, yalnız kendinden emin yanlış bir cümle*. Kapsam ölçüldü: **33 `DateTime.now()` çağrı yeri**, kullanıcıya görünen göreli zaman **6 modülde**. 🔑 Kaldıraç **zaten boruda ve kullanılmıyor**: `meta.timestamp` her yanıtta geliyor ve `ApiMeta`'ya ayrıştırılıyor, ama **okuyan tek satır yok** (ölçüldü). 🔴 **Karar verilmedi** (eşik ne? sessizce düzelt mi, kullanıcıya söyle mi?) — ⚠️ çevrimdışı mod (12.14 kaydedilenler) sunucuya hiç değmeden çalışmak **zorunda** |
 | **12.8 — Sosyal giriş: mobil** | `### 12.8` · `🚀 0` → Y20 | ✅ **Google ayağı yazıldı (Y19, 3 Ara 2026)**: `LoginScreen` Google öncelikli, telefon yolu **yalnız dev derlemede** (prod'da bağlantı yok **ve** router kapalı), kayıt `socialToken` ile telefonsuz. Canlı doğrulama **Y20**'yi (OAuth istemcileri + üç SHA-1) bekliyor. 🍎 Apple ayağı Apple Developer hesabını bekliyor ve iOS'a geçerken **zorunlu** (App Store 4.8) |
 | 📌 **Hukuki metinlerin GERÇEK içeriği** | 12.16/12.17 notları | 🔴 **Kod işi değil, İNSAN işi** ve yayından önce zorunlu. Zincirin tamamı çalışıyor (12.17 canlı doğrulandı) ama bugün yayında olan metinler **test metnidir** — yerel veritabanında, benim yazdığım örnekler. Gerçek KVKK aydınlatma + açık rıza metnini **hukukçu** yazmalı; kod onu bekliyor, tahmin etmiyor (12.16 kararı: metin **seed edilmez**) |
@@ -7610,7 +7617,7 @@ yok, volume yedeği yok) ve **TLS/ters vekil yok** (8080/8081 düz HTTP). ⚠️
 
 ---
 
-### 12.24e — 🟡 **KALINTILAR VE HİJYEN**
+### 12.24e — ✅ **KALINTILAR VE HİJYEN** *(4 Aralık 2026 ikinci oturumda KAPANDI; teslim → `# ✅ 4 ARA (2. OTURUM) TESLİM`)*
 
 - **API kök adresi** `Hello KadirliApp .NET 8 API!` — kimliksiz **200**, İngilizce, `dotnet new`
   iskelesinden. 12.20 bunu **panelde** kapattı; kilit (`TheScaffoldingPages_AreGone`) **yalnız
@@ -8258,3 +8265,81 @@ koşuldu; ardından çalışma ağacı `--no-incremental` ile yeniden derlenip t
 test de kırıldı" bulgu değil düzenek hatası olabilir — her mutasyonun yalnız HEDEFİNİ kırdığını doğrula.**
 
 **Sayılar:** `dotnet test` **1449 → 1464** (+15) · `flutter analyze` temiz · `flutter test` **969/969** (mobil kod değişmedi) · görünmez sözleşme **100 → 101** (§7 madde 101).
+
+---
+
+# ✅ 4 ARA (2. OTURUM) TESLİM — 12.24e kalıntılar + ileri tarihli kampanya başlarken bildirim
+
+**İstek:** ayağa kaldır (docker · API · panel · emülatörde mobil) → `CLAUDE.md` + `Active_Context.md` üstü + panodaki plan → adımları
+sırayla, testli + bozma turlu → doküman + commit + push. Plan: Adım 1 12.24e → Adım 2 kampanya başlarken bildirim. **İkisi de kapandı.**
+
+**Adım 1 — 12.24e kalıntılar (dört kalem, dördü de kilitli).**
+1. **API kökü** `MapGet("/", () => "Hello KadirliApp .NET 8 API!")` silindi (kimliksiz 200 + İngilizce + çatı sürümünü ilan ediyordu;
+   başvuran yok — Dockerfile HEALTHCHECK `/health/ready`'ye gidiyor, ölçüldü). Kilit panelin 12.20a kilidinin **API karşılığı** ve
+   **uç tablosundan türer**: `EndpointAuthorizationSweepTests.EndpointsOutsideV1_AreExactlyTheDeliberateOnes` (`/v1` dışında yalnız
+   `/health*` · `/gizlilik` · `/hesap-silme`) + davranış ayağı `ApiRoot_IsNotServed` (404). İlk koşu kırmızı, sebep tam `GET /`.
+2. **Ölü betikler:** `gen_cqrs_phase4.py` (817) · `generate_domain.py` (382) ve ➕ plan dışı **`test_panel.sh`** (var olmayan `admin/admin`
+   hesabıyla `:5002`'ye giden eski duman testi; yerel çıktısı `cookies.txt` de silindi) — üçü de 0 başvurulu. Kilit
+   `Unit/Deploy/RepositoryRootTests.cs`: depo kökünde betik yaşamaz (kapsam **dizinden**), tarayıcının kör olmadığını ekilmiş bir
+   betikle ayrıca ölçer.
+3. **`CS0114`:** `HomeController.StatusCode(int)` → `StatusCodePage` + `[ActionName("StatusCode")]` (adres aynı, `UseStatusCodePagesWithReExecute`
+   değişmedi; `PanelAuthenticationTests.AnonymousActions` satırı güncellendi). Kilit `Integration/Architecture/ControllerMemberHidingTests.cs`:
+   API + panelin **her** controller'ı yansımayla taranır — çatının tabanındaki bir yardımcıyı aynı adla gizleyen aksiyon kırmızı
+   (yarın yazılacak bir `Ok()`/`File()`/`View()` aksiyonu da). Diğer 12 uyarı (`CS0618` · `CS1998` · `CS86xx` · `SYSLIB0050`) incelendi,
+   tuzak değil; dokunulmadı.
+4. **Panel doğrulama mesajları Türkçe** — tek sahip `KadirliApp.Web/Common/PanelValidationMessages.cs`: model bağlama mesaj sağlayıcısının
+   11 erişimcisi + mesajsız DataAnnotations öznitelikleri için Türkçe varsayılan (yazılmış mesaja **dokunulmaz**). Canlıda önce yeniden
+   üretildi (*"The Body field is required."* · *"The value 'abc' is not valid for Price."*). 🐛 İki katman planda yoktu ve testler buldu:
+   (a) değer tiplerinin istemci tarafı örtük zorunlusu meta veride değil adaptörde doğuyor → `data-val-required="The Priority field is
+   required."` (davranış testi tüm gövdeyi taradığı için yakaladı); (b) `PanelPagesSmokeTests`'e eklenen tarama 17 formun **üçünde**
+   (eczane · işletme · vefat) dört İngilizce mesaj daha buldu — üçü de **konum kaydı** (`record X(...)`) ve meta veri `Property` değil
+   `Parameter` türünde geliyor. Kilitler: `Integration/Panel/PanelValidationMessagesTests.cs` (davranış · erişimcilerin **hepsi yansımayla** ·
+   yazılmış mesaj iki yönlü · sağlayıcı sırası) + smoke taraması (her ekleme formunda `data-val-*` İngilizce olamaz).
+
+**Adım 2 — ileri tarihli kampanya başlarken bildirim (§7 madde 97 genişledi).**
+🔬 Önce ölçüm: panelin tarih alanı başlangıcı **UTC gece yarısına = TR 03:00**'e yazıyor (veritabanında). Başlangıç anında gönderen bir iş
+şehri gece 3'te uyandırırdı. Teslim:
+- `PublicationNotifier.NotifyStartedCampaignsAsync(utcNow)` — yalnız **adayları bulur**: onaylı · silinmemiş · başlangıcı son **24 sa** içinde ·
+  hâlâ geçerli · henüz duyurulmamış (süzgeç **sorguda**); gönderimin kendisi `NotifyCampaignAsync`'in zaman parametreli çekirdeğinden geçer
+  (görünürlük, ön-denetim, kısmi unique indeks aynen). İkinci gönderici yazılmadı.
+- **Sessiz saatler** TR 21:00–09:00 (`IsQuietHour`): zamanlanmış gönderim bekler; yöneticinin onay anındaki gönderim bu kurala **tabi değil**
+  (insan kararı, gündüz verilir). Pencere sessiz kesintiden (12 sa) uzun olmak zorunda — saf testle kilitli.
+- 24 sa pencere: özelliğin **ilk dağıtımında** haftalardır yayında olan kampanyalar şehre topluca "Yeni kampanya" diye gitmez.
+- `Infrastructure/Jobs/NotifyStartedCampaignsJob` (5 dk, `DisableConcurrentExecution`) — **yalnız API**'de zamanlanır (§7 madde 91);
+  kaydın varlığı API'nin deposundan okunan bir testle kilitli (iş yazılıp kayıt unutulsaydı bütün davranış testleri yeşil kalırdı).
+
+🧪 **Bozma turu.** 12.24e **8/8** (kök geri · kökte betik · gizleyen aksiyon · yapılandırma yok · değer tipi ayağı yok · yalnız `Property` ·
+tek erişimci eksik · yazılmış mesaj ezilir). Kampanya **8/8**: sessiz saat yok · pencere yok · iş kaydı yok · saat sınırı kayması · pencere
+6 sa · görünürlük gerçek saatle · ve 🔬 **"zaten duyuruldu" süzgeci ilk turda YEŞİL kaldı** — "bir kez"i gönderimdeki ön-denetim de tutuyor;
+süzgecin asıl işi **aç kalmayı** önlemek (50'lik parti duyurulmuşlarla dolar, yenisi hiç sıraya giremez). Test yazıldı → kırmızı.
+🐛 O testin ilk sürümü **mutasyonsuz** koşuda kırmızıydı (kimlik DB'de üretiliyor → 50 satır `SourceId = Guid.Empty` → indeks ihlali); B3'ün
+ilk "kırmızı"sı bu yüzden geçersizdi, düzeltilip yeniden koşuldu. 🔑 *Bozma sonucunu kabul etmeden önce temiz koşunun yeşil olduğunu gör.*
+
+🐛🔴 **CANLI DOĞRULAMA GERÇEK BİR HATA BULDU — ve hata 3 Ara'dandı.** Başlangıcı 10 dk önce olan onaylı bir kampanya yerel veritabanına
+yazılıp iş beklendi: iş **her koşuda** `TypeInitializationException` → `CultureNotFoundException: Only the invariant culture is supported
+… tr-tr is an invalid culture id`. `PublicationNotifier`'ın statik alanı `CultureInfo.GetCultureInfo("tr-TR")` arıyordu, API ise
+`<InvariantGlobalization>true</InvariantGlobalization>` ile koşuyor → sınıf **API sürecinde hiç başlatılamıyordu**. Panel (kültürlü) ve test
+süreci (kültürlü) bunu göremezdi; sınıfı API'de çalıştıran **ilk** şey bu oturumun işiydi. Ayar kapatılmadı (bütün API'nin kültür davranışını —
+Türkçe `i`/`İ` dahil — değiştirirdi); metin kültür verisinden ayrıldı: `PublicationNotifier.DayMonth` (elle ay adları) + `Number` (ondalık
+virgül). Kilitler: `Unit/Application/Notifications/PublicationTextTests.cs` (12 ayın hepsi ve sayılar test sürecinin `tr-TR`'siyle **birebir**
+karşılaştırılır — eski metin aynen korunur) + `Integration/Architecture/CultureIndependenceTests.cs` (API'nin yüklediği dört katmanda adla
+kültür araması yasak — kapsam **dizinden**; ayarın kendisi de kilitli; tarayıcı kontrol örnekleriyle sınanır). Bozma **4/4**. Yeniden canlı:
+iş 14:50'de kampanyayı duyurdu (*"Yeni kampanya: … · 9 Aralık tarihine kadar geçerli"*, 1 alıcı), deneme verisi silindi.
+🔑 **Ders: bir sınıfı ilk kez YENİ BİR SÜREÇTE çalıştırıyorsan, o sürecin çalışma zamanı ayarları (kültür, saat dilimi, dosya sistemi) testin
+süreciyle aynı değildir — testler yeşilken canlıda ölç.**
+
+➕ `docs/openapi.json`: silinen `GET /` ve onun tek kullandığı üst düzey `KadirliApp.Api` etiketi çıkarıldı (`OpenApiDocTests` yakaladı). 🐛 Kilidin
+**raporu** altı boş satır veriyordu (fark üst düzey `tags`'taydı) → rapora "değişen üst düzey alan" satırı eklendi, eski dosyayla ölçüldü (`fazla uç: /`
+· `tags`).
+
+🆕 **Yeni bulgu (ölçüldü, DÜZELTİLMEDİ → plan Adım 1):** aynı tarih alanı `EndDate`'i de TR 03:00'e yazıyor ve public uçlar `EndDate >= now`
+süzüyor → kampanya **son gününün 03:00'ünde** kayboluyor; mobil (`Campaign.daysLeft`) o gün **"Son gün!"** diyor, bildirim gövdesi
+*"… tarihine kadar geçerli"* diyor.
+
+🐛 **Mobilde yükte kararsız test:** `test/core/observability/error_reporter_test.dart` sabit 50 ms gerçek zaman bekliyordu; tam .NET süitiyle
+eşzamanlı koşuda `yakalanmamış hata uca bildirilir` kırmızı (tek başına 3/3 yeşil). Mobil kod değişmemişti → beklenen istek sayısına kadar
+bekleyen `untilSent` (tavan 3 sn); yokluğu ölçen tek yerde ek bekleme kaldı. Bozma: gönderim kapatılınca 6/7 kırmızı (yedincisi ayrı yol).
+
+**Sayılar:** `dotnet test` **1464 → 1504** (+40) · `flutter analyze` temiz · `flutter test` **969/969** (tam .NET süitiyle **eşzamanlı** koşuldu —
+kararsızlığın oluştuğu koşul) · görünmez sözleşme **101** (yeni madde yok; 81 ve 97 genişledi). Yığın canlı: docker · API `:5005` · panel `:5203` ·
+emülatörde `flutter run`.

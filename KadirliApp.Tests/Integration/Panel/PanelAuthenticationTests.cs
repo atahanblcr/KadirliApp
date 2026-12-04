@@ -64,7 +64,8 @@ public class PanelAuthenticationTests
     private static readonly HashSet<string> AnonymousActions = new(StringComparer.Ordinal)
     {
         "HomeController.Error",      // UseExceptionHandler bu adresi yeniden çalıştırır
-        "HomeController.StatusCode"  // UseStatusCodePagesWithReExecute — 404/403 markalı kalsın
+        "HomeController.StatusCodePage"  // UseStatusCodePagesWithReExecute — 404/403 markalı kalsın
+                                         // (adresi /Home/StatusCode; metot adı 12.24e'de CS0114 yüzünden değişti)
     };
 
     private static IReadOnlyList<Type> PanelControllers() =>
